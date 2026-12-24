@@ -98,11 +98,16 @@
 .bulk-choices{border:1px solid #d3d9e2;border-radius:12px;max-height:520px;overflow:auto;background:#fff}.bulk-choices>p{margin:14px}.bulk-unit{border-bottom:1px solid #d3d9e2}.bulk-unit:last-child{border-bottom:0}.bulk-unit-head{padding:12px 14px;background:#f4f6f9;color:#25374b;flex-wrap:wrap}.bulk-unit-head small{margin-left:auto;color:#56677a}.bulk-unit-list{display:grid;gap:0}.bulk-choice{padding:12px 14px;border-top:1px solid #eceff3;align-items:flex-start}.bulk-choice:hover,.bulk-choice:has(input:checked){background:#edf5fc}.bulk-choice span{display:grid;gap:3px;min-width:0}.bulk-choice strong{overflow-wrap:anywhere}.bulk-choice small{color:#596779}.bulk-choice input{margin-top:2px!important}
 .bulk-assigned-header{margin:18px 0 12px}.bulk-assigned-group{border:1px solid #d3d9e2;border-radius:12px;padding:12px;margin:12px 0}.bulk-assigned-group>summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;align-items:center;padding:4px 3px;color:#233c58}.bulk-assigned-group>summary small{font-weight:400;color:#526477}.bulk-assigned-group[open]>summary{margin-bottom:8px}.bulk-assigned-group>summary:before{content:'▸';margin-right:3px}.bulk-assigned-group[open]>summary:before{content:'▾'}.bulk-assigned-group>summary strong{margin-right:auto}.bulk-recall-group{padding:7px 2px;margin-bottom:5px}.bulk-assigned-card .builder-top{align-items:flex-start;gap:8px}.bulk-assigned-card .actions{margin-top:8px;flex-wrap:wrap}.bulk-assigned-card .bulk-check strong{overflow-wrap:anywhere}.bulk-recalled{background:#f5e7e7!important;color:#8a3535!important}.bulk-active{background:#e2f3e7!important;color:#245d37!important}
 @media(max-width:650px){.bulk-choices{max-height:460px}.assignment-picker-footer .btn{width:100%}.bulk-unit-head small{margin-left:29px}.bulk-assigned-group{padding:8px}.bulk-assigned-card .actions button{flex:1 1 auto}}
-</style></head>
+</style>
+<style id="task-inbox-style">
+.task-inbox-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}.task-inbox-summary .notice{flex:1;min-width:200px;margin:0}.task-inbox-unit{border:1px solid #ddd5cb;border-radius:15px;background:var(--surface,#fff);margin:12px 0;overflow:hidden}.task-inbox-unit summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;background:#f7f5f0}.task-inbox-unit summary span{font-size:.85rem;color:#665f55}.task-inbox-list{padding:0 13px}.task-inbox-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #eae6de}.task-inbox-row:last-child{border:0}.task-inbox-row strong{display:block;overflow-wrap:anywhere}.task-inbox-row small{display:block;margin-top:4px;color:#6e695f}.task-inbox-row button{flex-shrink:0}.task-inbox-share{border:1px solid #ddd5cb;border-radius:12px;padding:14px;margin:12px 0;background:#fcfaf6}.task-inbox-share p{margin:6px 0 12px}.task-inbox-alert{color:inherit;font-weight:700;margin:8px 0}.task-inbox-nav[hidden]{display:none!important}@media(max-width:540px){.task-inbox-row{align-items:flex-start}.task-inbox-row button{font-size:.8rem;max-width:105px}.task-inbox-unit summary{padding:12px}.task-inbox-unit summary span{flex-shrink:0}.task-inbox-share .actions .btn{flex:1}}
+</style>
+
+</head>
 <body>
 <div class="shell horizontal-shell"><div class="workspace"><header class="topbar">
 <a class="brand" href="#phieubaitap"><img class="hali-logo" src="data:image/webp;base64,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" alt="HALI Language Centre"><span class="brand-name">ONLINE<br>LEARNING</span></a>
-<nav class="primary-nav" aria-label="Điều hướng chính"><button data-page="library" class="active"><span aria-hidden="true">▦</span> Phiếu bài tập</button><button data-page="history"><span aria-hidden="true">✓</span> Kết quả</button><button data-page="report"><span aria-hidden="true">▥</span> Báo cáo chi tiết</button></nav>
+<nav class="primary-nav" aria-label="Điều hướng chính"><button type="button" id="haliInboxNav" class="task-inbox-nav" data-page="classInbox" hidden>🔔 Bài được giao</button><button data-page="library" class="active"><span aria-hidden="true">▦</span> Phiếu bài tập</button><button data-page="history"><span aria-hidden="true">✓</span> Kết quả</button><button data-page="report"><span aria-hidden="true">▥</span> Báo cáo chi tiết</button></nav>
 <button class="role" id="role"><span class="avatar">H</span><span><b>Đăng nhập giáo viên</b><small>Đăng nhập Google</small></span><span class="chev">→</span></button></header>
 <nav class="staff-nav" aria-label="Khu vực quản trị" data-staff hidden><button data-page="classes">Lớp học</button><button data-page="dashboard">Kết quả &amp; báo cáo lớp</button><button data-page="builder">＋ Tạo phiếu bài tập</button><button data-page="teachers" data-admin hidden>Quản lý giáo viên</button></nav>
 <span id="crumb" hidden>Thư viện bài tập</span><main id="app" tabindex="-1"><section class="panel" role="status"><h2>Đang tải thư viện bài tập…</h2><p>Nếu trang không tự mở, vui lòng tải lại.</p><noscript><p>Vui lòng bật JavaScript để sử dụng phiếu bài tập.</p></noscript></section></main><footer>© HALI Language Center <span>•</span> Hệ thống học tập trực tuyến</footer></div></div>
@@ -682,12 +687,12 @@ async function initCloud(){
         if(isFirst&&validId(params.get('class'))&&validId(params.get('assignment'))){
           if(isStaff()){route('join');await openAssigned(params.get('class'),params.get('assignment'),true);}
           else{route('join');await openAssigned(params.get('class'),params.get('assignment'));}
-        }else if(current==='login')login();
+        }else if(isFirst&&guestInbox.cid){route('classInbox');}else if(current==='login')login();
         else if(!u&&staffPages.includes(current))route('library');
       }catch(e){showError(e);}
     });
     if(current==='login')login();
-  }catch(e){cloud.error='Chưa kết nối được Firebase. Kiểm tra Internet rồi tải lại trang.';if(current==='login')login();if(params.has('assignment')){route('join');document.querySelector('#joinStatus').textContent=cloud.error;}}
+  }catch(e){cloud.error='Chưa kết nối được Firebase. Kiểm tra Internet rồi tải lại trang.';if(current==='login')login();if(params.has('assignment')){route('join');document.querySelector('#joinStatus').textContent=cloud.error;}else if(guestInbox.cid&&current==='classInbox'){document.querySelector('#inboxProgress').textContent=cloud.error;}}
 }
 function join(){
   app.innerHTML='<section class="panel intro"><h1>Mở phiếu bài tập được giao</h1><p class="muted" id="joinStatus">Đang kết nối…</p><div class="space"></div><button class="btn light" data-page="library">Về thư viện</button></section>';
@@ -962,12 +967,133 @@ let bulkRecallUnsub=null;
 function stopBulkRecallWatch(){if(bulkRecallUnsub){bulkRecallUnsub();bulkRecallUnsub=null;}}
 function watchAssignedRecall(cid,aid,w){
  stopBulkRecallWatch();if(w.preview||!api.onSnapshot)return;
- const close=()=>{if(active?.id!==aid||active?.cid!==cid||!['intro','quiz'].includes(current))return;stopBulkRecallWatch();draft=null;active=null;route('library');toast('Bài đã được thu hồi hoặc quyền truy cập đã thay đổi.');};
+ const close=()=>{if(active?.id!==aid||active?.cid!==cid||!['intro','quiz'].includes(current))return;stopBulkRecallWatch();draft=null;active=null;route(guestInbox.cid===cid?'classInbox':'library');toast('Bài đã được thu hồi hoặc quyền truy cập đã thay đổi.');};
  bulkRecallUnsub=api.onSnapshot(assignmentRef(cid,aid),snap=>{if(!snap.metadata.fromCache&&(!snap.exists()||!snap.data().active))close();},err=>{if(err?.code==='permission-denied')close();});
 }
 const bulkRouteBefore=route;
 route=function(page){if(!['intro','quiz'].includes(page))stopBulkRecallWatch();return bulkRouteBefore(page);};
 
-try {route(params.has('assignment')?'join':({'#ketqua':'history','#baocao':'report'}[location.hash]||'library'));initCloud();}catch(e){console.error('Không thể mở HALI:',e);app.innerHTML='<div class="panel" role="alert"><h2>Chưa tải được nội dung</h2><p>Vui lòng tải lại để mở thư viện HALI.</p><button class="btn" onclick="location.reload()">Tải lại trang</button></div>';}
+
+/* Student assignment inbox: one classroom message instead of a link per worksheet. */
+function inboxGroupName(a){
+ const unit=bulkUnitLabel(a),v=String(a.unit||'').match(/Phiên bản\s*([12])/i);
+ return (v?'Phiên bản '+v[1]+' · ':'')+unit;
+}
+function inboxGroups(rows){
+ const groups=new Map();
+ for(const a of rows){const k=inboxGroupName(a);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(a);}
+ return [...groups.entries()].sort((a,b)=>bulkUnitSort(a[0],b[0])).map(([k,items])=>[k,items.sort((a,b)=>bulkUnitSort(a.title||'',b.title||'')||String(a.id).localeCompare(String(b.id)))]);
+}
+async function inboxCopy(text,label){
+ try{await navigator.clipboard.writeText(text);toast('Đã sao chép '+label+'.');}
+ catch(_){prompt('Sao chép '+label+':',text);}
+}
+function inboxClassURL(cid){const u=new URL(location.pathname,location.origin);u.searchParams.set('class',cid);return u;}
+function inboxStatus(a){
+ const status=a.attempt?.status;
+ if(status==='submitted'||a.submitted)return {label:'✓ Đã nộp',button:'Xem kết quả',done:true};
+ if(status==='locked')return {label:'🔒 Đã khóa',button:'Xem trạng thái',done:false};
+ if(status==='inProgress')return {label:'⚠ Bài đang làm dở',button:'Xem trạng thái',done:false};
+ return {label:'Chưa nộp',button:'Làm bài',done:false};
+}
+function inboxRowsMarkup(rows){
+ if(!rows.length)return '<div class="panel empty"><h3>Chưa có bài tập đang mở</h3><p>Giáo viên sẽ giao bài cho lớp.</p></div>';
+ return inboxGroups(rows).map(([name,items])=>{
+  const done=items.filter(a=>inboxStatus(a).done).length;
+  return '<details class="task-inbox-unit" open><summary><strong>'+esc(name)+'</strong><span>'+done+'/'+items.length+' đã nộp</span></summary><div class="task-inbox-list">'+items.map(a=>{
+   const s=inboxStatus(a);
+   return '<article class="task-inbox-row"><div><strong>'+esc(a.title)+'</strong><small>'+esc(String(a.total||0))+' câu · '+esc(s.label)+'</small></div><button type="button" class="btn '+(s.done?'light':'yellow')+' small" data-open-inbox="'+esc(a.id)+'">'+esc(s.button)+'</button></article>';
+  }).join('')+'</div></details>';
+ }).join('');
+}
+function inboxCounts(rows){return {total:rows.length,done:rows.filter(a=>inboxStatus(a).done).length};}
+
+/* HALI retains the existing guest-link authorization. Group links carry only
+ * IDs of assignments the teacher has chosen to share; no public roster or
+ * expanded Firebase permission is required. */
+const guestInbox={cid:'',ids:[],epoch:0};
+function haliInboxIds(raw){const list=String(raw||'').split(',');return list.length<=150?[...new Set(list.filter(validId))]:[];}
+function haliInboxURL(cid,rows){
+ const ids=[...new Set(rows.filter(a=>a.active&&validId(a.id)).map(a=>a.id))];
+ if(!ids.length)throw Error('Chưa có bài đang mở.');
+ if(ids.length>150)throw Error('Có quá nhiều bài. Hãy sao chép link theo từng Unit.');
+ const url=inboxClassURL(cid);url.searchParams.set('tasks',ids.join(','));
+ if(url.href.length>6000)throw Error('Link quá dài. Hãy sao chép link theo từng Unit.');
+ return url.href;
+}
+function haliSetInbox(cid,raw){
+ if(!validId(cid))return false;
+ const ids=haliInboxIds(raw);if(!ids.length)return false;
+ guestInbox.cid=cid;guestInbox.ids=ids;return true;
+}
+const haliInboxOldRoute=route;
+route=function(page){if(page!=='classInbox')guestInbox.epoch++;return haliInboxOldRoute(page);};
+pages.classInbox='Bài tập được giao';
+const haliInboxOldRender=render;
+render=function(){if(current==='classInbox')return haliClassInbox();return haliInboxOldRender();};
+const haliInboxOldNav=updateNav;
+updateNav=function(){haliInboxOldNav();const b=document.querySelector('#haliInboxNav');if(b)b.hidden=!guestInbox.cid||isStaff();};
+async function haliClassInbox(){
+ const cid=guestInbox.cid,ids=guestInbox.ids.slice(),epoch=++guestInbox.epoch;
+ const live=()=>current==='classInbox'&&guestInbox.epoch===epoch&&guestInbox.cid===cid;
+ app.innerHTML='<button class="back" data-page="library">‹ Về thư viện</button><div class="page-heading"><h1>🔔 Bài tập được giao</h1><p id="haliInboxClassName">Các bài giáo viên đã chia sẻ trong link này</p></div><div class="task-inbox-summary"><div id="inboxProgress" class="notice" role="status">Đang tải bài tập…</div><button type="button" class="btn light small" id="inboxRefresh">↻ Làm mới</button></div><div id="haliInboxTasks"></div>';
+ app.querySelector('#inboxRefresh').onclick=()=>haliClassInbox();
+ if(!cid||!ids.length){app.querySelector('#inboxProgress').textContent='Hãy mở link bài tập theo Unit giáo viên gửi.';return;}
+ if(!cloud.ready){app.querySelector('#inboxProgress').textContent='Đang kết nối. Nếu chưa tải, hãy bấm Làm mới.';return;}
+ try{
+  if(!auth.currentUser)await api.signInAnonymously(auth);
+  if(!live())return;
+  const uid=auth.currentUser?.uid,guest=auth.currentUser?.isAnonymous;
+  if(!uid)throw Error('Chưa kết nối');
+  if(!guest&&!canManage(cid)){app.querySelector('#inboxProgress').textContent='Tài khoản giáo viên không được phân công lớp này.';return;}
+  const rows=[];let unavailable=0,failed=0;
+  for(let i=0;i<ids.length;i+=10){
+   if(!live())return;
+   const chunk=await Promise.all(ids.slice(i,i+10).map(async aid=>{
+    try{
+     const snap=await api.getDocFromServer(assignmentRef(cid,aid));if(!snap.exists()||!snap.data().active)return {unavailable:true};
+     const a=snap.data();let submitted=false;
+     if(guest){const r=await api.getDocFromServer(resultRef(cid,aid,uid));submitted=r.exists();}
+     return {id:aid,title:a.title,unit:a.unit,total:a.total,className:a.className,submitted};
+    }catch(e){if(['permission-denied','not-found'].includes(e?.code))return {unavailable:true};console.error(e);return {failed:true};}
+   }));
+   for(const a of chunk){if(a.unavailable)unavailable++;else if(a.failed)failed++;else rows.push(a);}
+  }
+  if(!live())return;
+  const {total,done}=inboxCounts(rows);
+  app.querySelector('#haliInboxClassName').textContent=rows[0]?.className||'Các bài giáo viên đã chia sẻ trong link này';
+  app.querySelector('#inboxProgress').textContent=total+' bài đang mở · '+done+' đã nộp · '+(total-done)+' chưa nộp'+(unavailable?' · '+unavailable+' bài đã thu hồi hoặc không truy cập được':'')+(failed?' · '+failed+' bài chưa tải được, bấm Làm mới':'');
+  const box=app.querySelector('#haliInboxTasks');box.innerHTML=inboxRowsMarkup(rows);
+  if(!rows.length&&failed)box.innerHTML='<div class="panel"><p>Không kết nối được bài tập. Vui lòng thử lại.</p></div>';
+  box.querySelectorAll('[data-open-inbox]').forEach(b=>b.onclick=()=>{if(live())openAssigned(cid,b.dataset.openInbox,isStaff());});
+ }catch(e){console.error(e);if(live())app.querySelector('#inboxProgress').textContent='Không tải được bài. Kiểm tra kết nối hoặc link rồi bấm Làm mới.';}
+}
+const haliInboxOldClass=classDetail;
+classDetail=function(){
+ haliInboxOldClass();const c=getClass(cloud.classId),form=app.querySelector('#assignSeed');if(!c||!form||!canManage(c.id))return;
+ const box=document.createElement('div');box.className='task-inbox-share';
+ const rows=cloud.assignments.filter(a=>a.active);
+ box.innerHTML='<strong>Gửi bài tập bằng một link chung</strong><p class="muted mini">Học sinh mở link để thấy danh sách bài tập đã giao. Có thể gửi chung toàn bộ bài đang mở, hoặc gửi một link cho từng Unit ở mục Bài đã giao.</p><div class="actions"><button type="button" class="btn yellow small" id="haliCopyBatch" '+(rows.length?'':'disabled')+'>Sao chép link tất cả bài đang mở</button><button type="button" class="btn light small" id="haliCopyReminder" '+(rows.length?'':'disabled')+'>Sao chép thông báo Zalo</button></div>';
+ form.before(box);
+ const share=(list,label,notice)=>{if(!canManage(c.id))return;try{const url=haliInboxURL(c.id,list);inboxCopy(notice?'HALI – '+c.name+'\nCô đã giao '+list.length+' bài '+label+'. Các em vào '+url+' để xem và làm các bài chưa nộp.':url,notice?'thông báo giao bài':'link bài tập chung');}catch(e){toast(e.message);}};
+ box.querySelector('#haliCopyBatch').onclick=()=>share(rows,'đang mở',false);
+ box.querySelector('#haliCopyReminder').onclick=()=>share(rows,'đang mở',true);
+ const groups=app.querySelectorAll('#bulkAssignedList .bulk-assigned-group');
+ groups.forEach(g=>{
+  const aids=[...g.querySelectorAll('[data-recall-item]')].map(b=>b.value),list=rows.filter(a=>aids.includes(a.id));if(!list.length)return;
+  const groupName=g.querySelector('summary strong')?.textContent||'Unit';
+  const tools=document.createElement('div');tools.className='actions';tools.style.cssText='padding:10px 12px;gap:8px';tools.innerHTML='<button type="button" class="btn yellow small">Sao chép link '+esc(groupName)+'</button><button type="button" class="btn light small">Sao chép thông báo</button>';
+  g.querySelector('summary').after(tools);const [a,b]=tools.querySelectorAll('button');
+  a.onclick=()=>share(list,groupName,false);b.onclick=()=>share(list,groupName,true);
+ });
+};
+const haliInboxOldIntro=intro;
+intro=function(){haliInboxOldIntro();if(active?.assigned&&guestInbox.cid===active.cid){const b=app.querySelector('.back[data-page="library"]');if(b){b.dataset.page='classInbox';b.textContent='‹ Về bài tập được giao';}}};
+const haliInboxOldSuccess=success;
+success=function(){haliInboxOldSuccess();if(lastResult?.assigned&&guestInbox.cid){const b=app.querySelector('[data-page="library"]');if(b){b.dataset.page='classInbox';b.textContent='Về bài tập được giao';}}};
+if(validId(params.get('class'))&&params.has('tasks'))haliSetInbox(params.get('class'),params.get('tasks'));
+
+try {route(params.has('assignment')?'join':guestInbox.cid?'classInbox':({'#ketqua':'history','#baocao':'report'}[location.hash]||'library'));initCloud();}catch(e){console.error('Không thể mở HALI:',e);app.innerHTML='<div class="panel" role="alert"><h2>Chưa tải được nội dung</h2><p>Vui lòng tải lại để mở thư viện HALI.</p><button class="btn" onclick="location.reload()">Tải lại trang</button></div>';}
 </script>
 </body></html>
+
