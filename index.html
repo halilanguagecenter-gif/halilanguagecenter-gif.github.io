@@ -103,6 +103,7 @@
 .task-inbox-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0}.task-inbox-summary .notice{flex:1;min-width:200px;margin:0}.task-inbox-unit{border:1px solid #ddd5cb;border-radius:15px;background:var(--surface,#fff);margin:12px 0;overflow:hidden}.task-inbox-unit summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;background:#f7f5f0}.task-inbox-unit summary span{font-size:.85rem;color:#665f55}.task-inbox-list{padding:0 13px}.task-inbox-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #eae6de}.task-inbox-row:last-child{border:0}.task-inbox-row strong{display:block;overflow-wrap:anywhere}.task-inbox-row small{display:block;margin-top:4px;color:#6e695f}.task-inbox-row button{flex-shrink:0}.task-inbox-share{border:1px solid #ddd5cb;border-radius:12px;padding:14px;margin:12px 0;background:#fcfaf6}.task-inbox-share p{margin:6px 0 12px}.task-inbox-alert{color:inherit;font-weight:700;margin:8px 0}.task-inbox-nav[hidden]{display:none!important}@media(max-width:540px){.task-inbox-row{align-items:flex-start}.task-inbox-row button{font-size:.8rem;max-width:105px}.task-inbox-unit summary{padding:12px}.task-inbox-unit summary span{flex-shrink:0}.task-inbox-share .actions .btn{flex:1}}
 </style>
 
+<meta name="referrer" content="no-referrer">
 </head>
 <body>
 <div class="shell horizontal-shell"><div class="workspace"><header class="topbar">
@@ -161,7 +162,7 @@ let sampleResults=[{name:'Học sinh mẫu A',className:'KET 1',title:'Past Simp
 const pages={report:'Báo cáo chi tiết',flashcards:'Học từ vựng',login:'Đăng nhập',account:'Tài khoản',classes:'Lớp học',teachers:'Quản lý giáo viên',classDetail:'Quản lý lớp',join:'Mở phiếu bài tập',library:'Thư viện bài tập',history:'Kết quả',dashboard:'Tổng quan kết quả',builder:'Tạo phiếu bài tập',category:'Danh sách bài tập',intro:'Bắt đầu làm bài',quiz:'Làm bài tập',success:'Kết quả bài làm'};
 function toast(s){const t=document.querySelector('#toast');t.textContent=s;t.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display='none',3200)}
 function safeReplaceUrl(url){try{if(typeof window.history?.replaceState==='function')window.history.replaceState(null,'',url)}catch(e){console.warn('Không thể cập nhật địa chỉ trình duyệt:',e.message)}}
-function route(page){if(current==='flashcards'&&page!=='flashcards')stopOpwAudio();if(staffPages.includes(page)&&!isStaff())page='login';if(page==='teachers'&&!isAdmin())page='classes';current=page;if(['library','history','report'].includes(page)&&!params.has('assignment')){safeReplaceUrl({library:'#phieubaitap',history:'#ketqua',report:'#baocao'}[page])}crumb.textContent=pages[page]||pages.library;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(b.dataset.page==='library'&&['category','intro','quiz','success','flashcards'].includes(page))));updateNav();render();window.scrollTo(0,0)}
+function route(page){if(current==='flashcards'&&page!=='flashcards')stopOpwAudio();if(staffPages.includes(page)&&!isStaff())page='login';if(page==='teachers'&&!isAdmin())page='classes';current=page;if(['library','history','report'].includes(page)&&!params.has('assignment')&&!params.has('class')){safeReplaceUrl({library:'#phieubaitap',history:'#ketqua',report:'#baocao'}[page])}crumb.textContent=pages[page]||pages.library;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page||(b.dataset.page==='library'&&['category','intro','quiz','success','flashcards'].includes(page))));updateNav();render();window.scrollTo(0,0)}
 const numQ=w=>w.stations.reduce((n,s)=>n+s.questions.length,0);
 /* Personal class library: original layout, independent practice and local reports. */
 const MODES=[
@@ -1092,6 +1093,85 @@ intro=function(){haliInboxOldIntro();if(active?.assigned&&guestInbox.cid===activ
 const haliInboxOldSuccess=success;
 success=function(){haliInboxOldSuccess();if(lastResult?.assigned&&guestInbox.cid){const b=app.querySelector('[data-page="library"]');if(b){b.dataset.page='classInbox';b.textContent='Về bài tập được giao';}}};
 if(validId(params.get('class'))&&params.has('tasks'))haliSetInbox(params.get('class'),params.get('tasks'));
+
+/* Permanent class links use a high-entropy class token, scoped in Firestore
+ * to listing active worksheets only. Existing single/Unit links still work. */
+const classTokenOK=t=>/^[0-9a-f]{48}$/.test(t||'');
+const classTokenRef=cid=>api.doc(db,'classAccess',cid);
+const classTokenSession=(uid,cid)=>api.doc(db,'classAccessSessions',uid,'classes',cid);
+const newClassToken=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,'0')).join('');
+let classInboxUnsub=null;
+function stopClassInboxWatch(){if(classInboxUnsub){classInboxUnsub();classInboxUnsub=null;}}
+const fixedOldRoute=route;
+route=function(page){if(page!=='classInbox')stopClassInboxWatch();return fixedOldRoute(page);};
+const oldGroupedInbox=haliClassInbox;
+haliClassInbox=async function(){
+ stopClassInboxWatch();
+ if(!guestInbox.token)return oldGroupedInbox();
+ const cid=guestInbox.cid,token=guestInbox.token,epoch=++guestInbox.epoch;
+ const live=()=>current==='classInbox'&&guestInbox.epoch===epoch&&guestInbox.cid===cid&&guestInbox.token===token;
+ app.innerHTML='<button class="back" data-page="library">‹ Về thư viện</button><div class="page-heading"><h1>🔔 Bài tập được giao</h1><p id="haliInboxClassName">Lớp của em · tự cập nhật khi giáo viên giao bài</p></div><div class="task-inbox-summary"><div id="inboxProgress" class="notice" role="status">Đang tải bài tập của lớp…</div><button type="button" class="btn light small" id="inboxRefresh">↻ Làm mới</button></div><div class="task-inbox-alert" id="haliNewTasks" aria-live="polite"></div><div id="haliInboxTasks"></div>';
+ app.querySelector('#inboxRefresh').onclick=()=>haliClassInbox();
+ if(!cloud.ready)return;
+ try{
+  if(!auth.currentUser)await api.signInAnonymously(auth);
+  if(!live())return;
+  const uid=auth.currentUser?.uid,guest=auth.currentUser?.isAnonymous;if(!uid)throw Error('Chưa kết nối');
+  if(guest){
+   const session=classTokenSession(uid,cid),old=await api.getDocFromServer(session);
+   if(!old.exists()||old.data().token!==token)await api.setDoc(session,{token});
+  }else if(!canManage(cid))throw Error('Không có quyền lớp');
+  if(!live())return;
+  const q=api.query(api.collection(db,'classes',cid,'assignments'),api.where('active','==',true));
+  let seq=0,previous=null;
+  const error=()=>{if(live()){app.querySelector('#inboxProgress').textContent='Không tải được bài tập. Link lớp có thể đã đổi, lớp đã tạm dừng hoặc kết nối bị gián đoạn. Bấm Làm mới hoặc liên hệ giáo viên.';app.querySelector('#haliInboxTasks').innerHTML='';}};
+  classInboxUnsub=api.onSnapshot(q,{includeMetadataChanges:true},async snap=>{
+   if(!live()||snap.metadata.fromCache)return;
+   const version=++seq,rows=[],docs=snap.docs;
+   try{
+    for(let i=0;i<docs.length;i+=12){
+     if(!live()||version!==seq)return;
+     rows.push(...await Promise.all(docs.slice(i,i+12).map(async d=>{const a=d.data();const submitted=guest&&(await api.getDocFromServer(resultRef(cid,d.id,uid))).exists();return {id:d.id,title:a.title,unit:a.unit,total:a.total,className:a.className,submitted};})));
+    }
+    if(!live()||version!==seq)return;
+    const {total,done}=inboxCounts(rows);
+    app.querySelector('#haliInboxClassName').textContent=rows[0]?.className||'Lớp của em · tự cập nhật khi giáo viên giao bài';
+    app.querySelector('#inboxProgress').textContent=total+' bài đang được giao · '+done+' đã nộp · '+(total-done)+' chưa nộp';
+    const ids=new Set(rows.map(a=>a.id)),added=previous?rows.filter(a=>!previous.has(a.id)).length:0;previous=ids;
+    if(added)app.querySelector('#haliNewTasks').textContent='🔔 Giáo viên vừa giao '+added+' bài mới.';
+    const box=app.querySelector('#haliInboxTasks');box.innerHTML=inboxRowsMarkup(rows);
+    box.querySelectorAll('[data-open-inbox]').forEach(b=>b.onclick=()=>{if(live())openAssigned(cid,b.dataset.openInbox,isStaff());});
+   }catch(e){console.error(e);if(version===seq)error();}
+  },e=>{console.error(e);error();});
+ }catch(e){console.error(e);if(live())app.querySelector('#inboxProgress').textContent='Không mở được link lớp. Kiểm tra đường link hoặc liên hệ giáo viên.';}
+};
+const oldGroupedClass=classDetail;
+classDetail=function(){
+ oldGroupedClass();
+ const c=getClass(cloud.classId),form=app.querySelector('#assignSeed');if(!c||!form||!canManage(c.id))return;
+ const b=document.createElement('div');b.className='task-inbox-share';b.innerHTML='<strong>Link lớp cố định · tự cập nhật</strong><p class="muted mini">Gửi một lần cho nhóm lớp. Các bài giao mới hoặc thu hồi sẽ tự cập nhật khi học sinh mở link này. Chỉ chia sẻ trong đúng nhóm lớp.</p><div class="actions"><button type="button" class="btn yellow small" id="haliClassLink" '+(!c.active?'disabled':'')+'>Sao chép link lớp</button><button type="button" class="btn light small" id="haliClassMessage" '+(!c.active?'disabled':'')+'>Sao chép thông báo Zalo</button></div><p id="haliFixedStatus" class="muted mini" role="status"></p>';
+ const groupBox=app.querySelector('.task-inbox-share');(groupBox||form).before(b);
+ const buttons=[...b.querySelectorAll('button')],status=b.querySelector('#haliFixedStatus');
+ let busy=false;
+ async function copyFixed(notice){
+  if(busy||!canManage(c.id)||!getClass(c.id)?.active)return;
+  busy=true;buttons.forEach(x=>x.disabled=true);status.textContent='Đang lấy link lớp…';
+  try{
+   const candidate=newClassToken(),ref=classTokenRef(c.id);
+   const token=await api.runTransaction(db,async tx=>{const snap=await tx.get(ref);if(snap.exists()){if(!classTokenOK(snap.data().token))throw Error('Link lớp không hợp lệ');return snap.data().token;}tx.set(ref,{token:candidate});return candidate;});
+   if(!b.isConnected||cloud.classId!==c.id||!canManage(c.id))return;
+   const url=inboxClassURL(c.id);url.hash='access='+token;
+   await inboxCopy(notice?'HALI – '+c.name+'\nCô đã giao bài mới. Các em mở link lớp '+url.href+' và vào Bài tập được giao. Đây là link cố định, những lần sau không cần link riêng cho từng bài.':url.href,notice?'thông báo giao bài':'link lớp');
+   status.textContent='Link lớp cố định. Các lần giao tiếp theo không cần tạo link mới.';
+  }catch(e){console.error(e);if(b.isConnected)status.textContent='Chưa tạo được link lớp. Kiểm tra kết nối hoặc sử dụng link Unit bên dưới.';}
+  finally{busy=false;buttons.forEach(x=>x.disabled=!c.active);}
+ }
+ buttons[0].onclick=()=>copyFixed(false);buttons[1].onclick=()=>copyFixed(true);
+};
+const initialClassToken=new URLSearchParams(location.hash.slice(1)).get('access');
+if(validId(params.get('class'))&&classTokenOK(initialClassToken)){
+ guestInbox.cid=params.get('class');guestInbox.token=initialClassToken;guestInbox.ids=[];
+}
 
 try {route(params.has('assignment')?'join':guestInbox.cid?'classInbox':({'#ketqua':'history','#baocao':'report'}[location.hash]||'library'));initCloud();}catch(e){console.error('Không thể mở HALI:',e);app.innerHTML='<div class="panel" role="alert"><h2>Chưa tải được nội dung</h2><p>Vui lòng tải lại để mở thư viện HALI.</p><button class="btn" onclick="location.reload()">Tải lại trang</button></div>';}
 </script>
