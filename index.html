@@ -106,7 +106,7 @@
 <meta name="referrer" content="no-referrer">
 <style>.unit-report-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.93rem;line-height:1.55;background:rgba(128,128,128,.07);border-radius:12px;padding:14px;margin:12px 0}.unit-summary-grid{display:grid;gap:7px}.unit-summary-row{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;border:1px solid rgba(128,128,128,.25);border-radius:10px;background:transparent;color:inherit;padding:12px;cursor:pointer;flex-wrap:wrap}.unit-lesson-list{display:grid;gap:8px;margin:12px 0}.unit-lesson{border-bottom:1px solid rgba(128,128,128,.22);padding:9px 0;display:grid;gap:4px}.unit-lesson small{opacity:.75}.unit-complete{color:#187640}.unit-missing{color:#a04424}.staff-nav{flex-wrap:wrap}#unitDeadlineForm{margin-top:12px}#assignDeadline,#builderDeadline,#unitNewDeadline{max-width:100%}</style><style>
 /* Small folder thumbnails and responsive nested navigation for HALI. */
-.cam-root-grid{margin:20px 0 26px;display:flex;align-items:flex-start;flex-wrap:wrap;gap:14px}.supplement-cover{display:grid;background:#dfeaf6;color:#214c87;place-items:center;font-size:25px;font-weight:800}
+.cam-root-grid{margin:20px 0 26px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}.cam-root-grid .cam-root-card{width:100%;min-width:0}.cam-cover.schools-cover{display:grid;place-items:center;background:linear-gradient(145deg,#fff1cb,#ffd574);color:#214c87;font-size:24px;font-weight:800;border:1px solid #efbf55}@media(max-width:1020px){.cam-root-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.cam-root-grid{grid-template-columns:minmax(0,1fr)}}.supplement-cover{display:grid;background:#dfeaf6;color:#214c87;place-items:center;font-size:25px;font-weight:800}
 .cam-root-card{display:flex;align-items:center;width:min(100%,450px);gap:14px;text-align:left;background:#fff;border:1px solid #dce5f0;border-radius:13px;box-shadow:0 4px 14px #14284b0b;padding:12px;color:#14284b;min-height:104px;transition:border-color .15s,box-shadow .15s}
 .cam-root-card:hover,.cam-folder-card:hover{border-color:#e3ad29;box-shadow:0 5px 15px #14284b13}
 .cam-root-card:focus-visible,.cam-folder-card:focus-visible,.cam-crumb-button:focus-visible{outline:3px solid #e6a91c;outline-offset:3px}
@@ -1417,11 +1417,13 @@ intro=function(){
 /* HALI Cambridge library navigation only. Existing course IDs, worksheet data,
    assignment sources, login, class records, results and Firebase logic are unchanged. */
 const camFolderGroups=[
- {id:'yle',name:'Young Learners (YLE)',desc:'Starters · Movers · Flyers',levels:['starters','movers','flyers'],mark:'YLE',tint:'#e3efff',accent:'#214c87'},
- {id:'schools',name:'English for Schools',desc:'KET · PET · FCE',levels:['ket','pet','fce'],mark:'A2–B2',tint:'#fff0d2',accent:'#92500c'}
+ {id:'yle',name:'Young Learners (YLE)',desc:'Starters · Movers · Flyers',levels:['starters','movers','flyers'],mark:'YLE',tint:'#e3efff',accent:'#214c87'}
 ];
+const schoolsGroup={id:'schools',name:'English for Schools',desc:'KET · PET · FCE',levels:['ket','pet','fce']};
 const camLevelLabels={prestarters:'Pre-starter',starters:'Starters',movers:'Movers',flyers:'Flyers',ket:'KET – A2 Key',pet:'PET – B1 Preliminary',fce:'FCE – B2 First',grammar:'Grammar'};
-const camCourseIds=['prestarters','starters','movers','flyers','ket','pet','fce','grammar'];
+const camCourseIds=['prestarters','starters','movers','flyers','grammar'];
+const schoolCourseIds=schoolsGroup.levels;
+const schoolInLibrary=()=>selectedCourse==='schools'||schoolCourseIds.includes(selectedCourse);
 if(!cats.some(c=>c.id==='fce')){
  cats.push({id:'fce',name:'FCE',desc:'Cambridge English · B2 First',group:'Chính',symbol:'B2',sub:'B2 FIRST',tint:'#e0ebfa',accent:'#24578c'});
 }
@@ -1439,7 +1441,7 @@ function camMatchesCourse(id,q){
 }
 function camMatchesGroup(g,q){return !q||camNormalized(g.name+' '+g.desc).includes(q)||g.levels.some(id=>camMatchesCourse(id,q))}
 function camRootCard(){
- return '<button type="button" class="cam-root-card" data-cam-nav="parent"><span aria-hidden="true" class="cam-cover"></span><span class="cam-root-copy"><strong>CAMBRIDGE ENGLISH</strong><small>Pre-starter · YLE · English for Schools · Grammar</small><span class="cam-open">Mở thư mục →</span></span></button>';
+ return '<button type="button" class="cam-root-card" data-cam-nav="parent"><span aria-hidden="true" class="cam-cover"></span><span class="cam-root-copy"><strong>CAMBRIDGE ENGLISH</strong><small>Pre-starter · YLE · Grammar</small><span class="cam-open">Mở thư mục →</span></span></button>';
 }
 function camFolderCard(key,label,desc,mark,tint,accent){
  return '<button type="button" class="cam-folder-card" data-cam-nav="'+esc(key)+'" style="--cam-tint:'+tint+';--cam-accent:'+accent+'"><span class="cam-folder-mark" aria-hidden="true">'+esc(mark)+'</span><span class="cam-folder-copy"><strong>'+esc(label)+'</strong><small>'+esc(desc)+'</small></span><span class="cam-folder-arrow" aria-hidden="true">→</span></button>';
@@ -1449,14 +1451,20 @@ function camLevelCard(id){
  const count=worksheets.filter(w=>w.cat===id).length;
  return camFolderCard(id,camLevelLabels[id]||c.name,id==='fce'&&!count?'Chưa có học liệu':c.desc,c.symbol,c.tint,c.accent);
 }
+function schoolsRootCard(){return '<button type="button" class="cam-root-card" data-cam-nav="schools"><span aria-hidden="true" class="cam-cover schools-cover">A2–B2</span><span class="cam-root-copy"><strong>English for Schools</strong><small>KET · PET · FCE</small><span class="cam-open">Mở thư mục →</span></span></button>'}
 function supplementalRootCard(){return '<button type="button" class="cam-root-card" data-cam-nav="extraRoot"><span aria-hidden="true" class="cam-cover supplement-cover">6–9</span><span class="cam-root-copy"><strong>Tài liệu bổ sung</strong><small>Lớp 6 · Lớp 7 · Lớp 8 · Lớp 9</small><span class="cam-open">Mở thư mục →</span></span></button>'}
 const camEmpty=()=>'<div class="empty panel">Không tìm thấy nội dung phù hợp.</div>';
 courseGroups=function(){
  const q=camNormalized(query.trim());
  if(selectedCourse==='all'){
-  const matched=!q||camNormalized('Cambridge English Young Learners YLE English for Schools').includes(q)||camCourseIds.some(id=>camMatchesCourse(id,q));
+  const matched=!q||camNormalized('Cambridge English Young Learners YLE').includes(q)||camCourseIds.some(id=>camMatchesCourse(id,q));
+  const schoolMatch=camMatchesGroup(schoolsGroup,q);
   const extraMatch=!q||camNormalized('Tài liệu bổ sung Tiếng Anh THCS Global Success').includes(q)||supplementalIds.some(id=>camMatchesCourse(id,q));
-  return matched||extraMatch?'<div class="cam-root-grid">'+(matched?camRootCard():'')+(extraMatch?supplementalRootCard():'')+'</div>':camEmpty();
+  return matched||schoolMatch||extraMatch?'<div class="cam-root-grid">'+(matched?camRootCard():'')+(schoolMatch?schoolsRootCard():'')+(extraMatch?supplementalRootCard():'')+'</div>':camEmpty();
+ }
+ if(selectedCourse==='schools'){
+  const ids=schoolCourseIds.filter(id=>camMatchesCourse(id,q));
+  return ids.length?'<div class="cam-folder-grid cam-level-grid">'+ids.map(camLevelCard).join('')+'</div>':camEmpty();
  }
  if(selectedCourse==='extra'){
   const ids=supplementalIds.filter(id=>camMatchesCourse(id,q));
@@ -1478,22 +1486,30 @@ courseGroups=function(){
  return camOldGroups();
 };
 gradeTabs=function(){
+ const root=schoolInLibrary()?'schools':camInLibrary()?'cambridge':isSupplemental(selectedCourse)||selectedCourse==='extra'?'extra':'all';
+ const tabs='<div class="class-tabs" aria-label="Chọn chương trình">'+[{id:'all',name:'Tất cả'},{id:'cambridge',name:'Cambridge English'},{id:'schools',name:'English for Schools'},{id:'extra',name:'Tài liệu bổ sung'}].map(c=>'<button type="button" class="class-tab '+(root===c.id?'active':'')+'" data-select-course="'+c.id+'" aria-pressed="'+(root===c.id)+'">'+esc(c.name)+'</button>').join('')+'</div>';
+ const crumb=(key,label,active)=>active?'<span aria-current="page">'+esc(label)+'</span>':'<button type="button" class="cam-crumb-button" data-cam-nav="'+key+'">'+esc(label)+'</button>';
+ const breadcrumb=items=>'<nav class="cam-breadcrumb" aria-label="Đường dẫn thư viện">'+items.join('<span aria-hidden="true">/</span>')+'</nav>';
  if(isSupplemental(selectedCourse)){
   const c=cats.find(x=>x.id===selectedCourse);
-  return '<nav class="cam-breadcrumb" aria-label="Đường dẫn thư viện"><button type="button" class="cam-crumb-button" data-cam-nav="home">‹ Thư viện</button><span aria-hidden="true">/</span><button type="button" class="cam-crumb-button" data-cam-nav="extraRoot">Tài liệu bổ sung</button><span aria-hidden="true">/</span><span aria-current="page">'+esc(c.name)+'</span></nav>';
+  return tabs+breadcrumb([crumb('extraRoot','Tài liệu bổ sung',false),crumb(c.id,c.name,true)]);
  }
+ if(schoolCourseIds.includes(selectedCourse))return tabs+breadcrumb([crumb('schools','English for Schools',false),crumb(selectedCourse,camLevelLabels[selectedCourse],true)]);
  if(camInLibrary()){
   const group=camGroupFor(selectedCourse)||camFolderGroups.find(g=>g.id===camFolder);
   const level=camCourseIds.includes(selectedCourse)?selectedCourse:'';
-  const crumb=(key,label,active)=>active?'<span aria-current="page">'+esc(label)+'</span>':'<button type="button" class="cam-crumb-button" data-cam-nav="'+key+'">'+esc(label)+'</button>';
-  return '<nav class="cam-breadcrumb" aria-label="Đường dẫn thư viện">'+crumb('home','‹ Thư viện',false)+'<span aria-hidden="true">/</span>'+crumb('parent','Cambridge English',!group&&!level)+(group?'<span aria-hidden="true">/</span>'+crumb(group.id,group.name,!level):'')+(level?'<span aria-hidden="true">/</span>'+crumb(level,camLevelLabels[level]||level,true):'')+'</nav>';
+  if(group||level)return tabs+breadcrumb([crumb('parent','Cambridge English',false),...(group?[crumb(group.id,group.name,!level)]:[]),...(level?[crumb(level,camLevelLabels[level]||level,true)]:[])]);
  }
- return '<div class="class-tabs" aria-label="Chọn chương trình">'+[{id:'all',name:'Tất cả'},{id:'cambridge',name:'Cambridge English'},{id:'extra',name:'Tài liệu bổ sung'}].map(c=>'<button type="button" class="class-tab '+(selectedCourse===c.id?'active':'')+'" data-select-course="'+c.id+'" aria-pressed="'+(selectedCourse===c.id)+'">'+esc(c.name)+'</button>').join('')+'</div>';
+ return tabs;
 };
 library=function(){
  camOldLibrary();
  const h=app.querySelector('.library-searchbar h2'),p=app.querySelector('.library-searchbar p'),input=app.querySelector('#search');
- if(h&&camInLibrary()){
+ if(h&&schoolInLibrary()){
+  h.textContent=selectedCourse==='schools'?'English for Schools':camLevelLabels[selectedCourse];
+  if(p)p.textContent=selectedCourse==='schools'?'Chọn cấp độ KET, PET hoặc FCE.':'Chọn nội dung luyện tập.';
+  if(input)input.placeholder='Tìm cấp độ, chủ điểm...';
+ }else if(h&&camInLibrary()){ 
   const group=camFolderGroups.find(g=>g.id===camFolder);
   h.textContent=camCourseIds.includes(selectedCourse)?camLevelLabels[selectedCourse]:group?group.name:'CAMBRIDGE ENGLISH';
   if(p)p.textContent=camCourseIds.includes(selectedCourse)?'Chọn nội dung luyện tập.':group?'Chọn cấp độ.':'Chọn chương trình hoặc ngữ pháp.';
@@ -1512,6 +1528,8 @@ function camNavigate(key){
  query='';
  if(key==='home'){selectedCourse='all';camFolder='';}
  else if(key==='parent'){selectedCourse='cambridge';camFolder='';}
+ else if(key==='schools'){selectedCourse='schools';camFolder='';}
+ else if(schoolCourseIds.includes(key)){selectedCourse=key;camFolder='';}
  else if(camFolderGroups.some(g=>g.id===key)){selectedCourse='cambridge';camFolder=key;}
  else if(camCourseIds.includes(key)){selectedCourse=key;camFolder=camGroupFor(key)?.id||'';}
  else if(key==='extraRoot'){selectedCourse='extra';camFolder='';}
