@@ -74,6 +74,11 @@
 .roster-stt{text-align:center;min-width:48px;font-variant-numeric:tabular-nums}.roster-summary{margin-bottom:16px;flex-wrap:wrap}.roster-summary h3{margin:0}
 
 .cam-folder-card.g69-locked{border-style:dashed;opacity:.82}.cam-folder-card.g69-locked .cam-folder-copy small{font-weight:700;color:#805300}
+
+#app :is([data-protected-material],#attempt-detail,#g69ResultDetail,#v2ResultDetail),#app :is([data-protected-material],#attempt-detail,#g69ResultDetail,#v2ResultDetail) *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none}
+#app :is([data-protected-material],#attempt-detail,#g69ResultDetail,#v2ResultDetail) :is(input,textarea,[contenteditable=true]){-webkit-user-select:text!important;user-select:text!important}
+#app :is([data-protected-material],#attempt-detail,#g69ResultDetail,#v2ResultDetail) :is(img,svg){-webkit-user-drag:none}
+@media print{#app :is([data-protected-material],#attempt-detail,#g69ResultDetail,#v2ResultDetail){display:none!important}}
 </style><style>.opw-hear{background:#eff6ff;border:1px solid #c9def6;border-radius:14px;padding:13px 16px;margin:0 0 15px;display:grid;gap:8px}.opw-hear strong{font-size:15px}.opw-hear audio{width:100%;max-width:630px}.test-art img[data-opw-art]:not([src]){min-height:100px}.test-art img[data-opw-art]{object-fit:contain}</style>
 <style>
 .opw-direct-wrap{width:100%;max-width:790px;margin:0 auto}
@@ -596,9 +601,9 @@ function groupedTable(group){
  if(!group.length)return '<div class="empty">Chưa có dữ liệu để thống kê.</div>';
  return '<div class="table-scroll"><table><thead><tr><th>Nhóm</th><th>Lượt làm</th><th>Điểm TB / 10</th><th>Câu đúng / tổng</th><th>Tỷ lệ đúng</th></tr></thead><tbody>'+group.map(g=>'<tr><td>'+esc(g.name)+'</td><td>'+g.attempts+'</td><td class="score-cell">'+g.avg.toFixed(1)+'</td><td>'+g.correct+'/'+g.total+'</td><td><div class="meter"><span style="width:'+Math.round(g.correct/g.total*100)+'%"></span></div>'+Math.round(g.correct/g.total*100)+'%</td></tr>').join('')+'</tbody></table></div>';
 }
-function remarks(group){
+function remarks(group,includeQuestions=true){
  let weak=questionStat(group.rows).filter(x=>x.wrong>0).slice(0,3);
- return (group.avg>=8?'Em làm bài khá chắc, cần duy trì luyện tập đều đặn.':group.avg>=5?'Em đã nắm được một phần kiến thức; cần ôn lại các nội dung còn sai.':'Em cần củng cố kiến thức nền và luyện từng chủ điểm với giáo viên.')+(weak.length?' Cần xem lại: '+weak.map(x=>x.q).join(' · '):'');
+ return (group.avg>=8?'Em làm bài khá chắc, cần duy trì luyện tập đều đặn.':group.avg>=5?'Em đã nắm được một phần kiến thức; cần ôn lại các nội dung còn sai.':'Em cần củng cố kiến thức nền và luyện từng chủ điểm với giáo viên.')+(weak.length?(includeQuestions?' Cần xem lại: '+weak.map(x=>x.q).join(' · '):' Cần xem lại các mục câu hỏi sai trong báo cáo trực tuyến.'):'');
 }
 function report(){
  const views=[['overview','Tổng quan'],['attempts','Từng lượt làm'],['classes','Theo lớp'],['students','Theo học sinh'],['questions','Phân tích câu hỏi'],['remarks','Nhận xét']];
@@ -609,8 +614,8 @@ function report(){
  if(reportView==='attempts')body='<div class="panel"><h2>Kết quả từng lượt</h2>'+resultRows(rs,true)+'<div id="attempt-detail"></div></div>';
  if(reportView==='classes')body='<div class="panel"><h2>Báo cáo theo lớp</h2>'+groupedTable(byClass)+'</div>';
  if(reportView==='students')body='<div class="panel"><h2>Báo cáo theo học sinh</h2>'+groupedTable(byStudent)+'<div class="space"></div><label class="field">Chọn học sinh<select id="studentFilter"><option value="all">Tất cả học sinh</option>'+byStudent.map(g=>'<option value="'+esc(g.name)+'" '+(selectedReportStudent===g.name?'selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select></label><div class="space"></div>'+resultRows(rs.filter(r=>selectedReportStudent==='all'||r.name+' · '+r.className===selectedReportStudent),true)+'<div id="attempt-detail"></div></div>';
- if(reportView==='questions'){const qs=questionStat(rs);body='<div class="panel"><h2>Câu hỏi học sinh hay sai</h2><p class="muted mini">Sắp xếp theo số lượt trả lời sai.</p>'+(qs.length?'<div class="table-scroll"><table><thead><tr><th>Câu hỏi</th><th>Lượt trả lời</th><th>Lượt sai</th><th>Tỷ lệ sai</th></tr></thead><tbody>'+qs.map(q=>'<tr><td>'+esc(q.q)+'</td><td>'+q.n+'</td><td class="wrong-cell">'+q.wrong+'</td><td><div class="meter wine"><span style="width:'+Math.round(q.wrong/q.n*100)+'%"></span></div>'+Math.round(q.wrong/q.n*100)+'%</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Chưa có chi tiết câu hỏi để phân tích.</div>')+'</div>'}
- if(reportView==='remarks')body='<div class="panel"><h2>Gợi ý nhận xét cho phụ huynh</h2><p class="muted mini">Nhận xét tự động từ số liệu hiện có, cần giáo viên xem lại trước khi gửi.</p>'+(byStudent.length?byStudent.map(g=>'<div class="remark"><h3>'+esc(g.name)+'</h3><p class="muted mini">'+g.attempts+' lượt làm · Trung bình '+g.avg.toFixed(1)+'/10</p><p>'+esc(remarks(g))+'</p></div>').join(''):'<div class="empty">Chưa có dữ liệu để tạo nhận xét.</div>')+'</div>';
+ if(reportView==='questions'){const qs=questionStat(rs);body='<div class="panel" data-protected-material><h2>Câu hỏi học sinh hay sai</h2><p class="muted mini">Sắp xếp theo số lượt trả lời sai.</p>'+(qs.length?'<div class="table-scroll"><table><thead><tr><th>Câu hỏi</th><th>Lượt trả lời</th><th>Lượt sai</th><th>Tỷ lệ sai</th></tr></thead><tbody>'+qs.map((q,i)=>'<tr><td><small>Mục '+(i+1)+' · </small>'+esc(q.q)+'</td><td>'+q.n+'</td><td class="wrong-cell">'+q.wrong+'</td><td><div class="meter wine"><span style="width:'+Math.round(q.wrong/q.n*100)+'%"></span></div>'+Math.round(q.wrong/q.n*100)+'%</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Chưa có chi tiết câu hỏi để phân tích.</div>')+'</div>'}
+ if(reportView==='remarks')body='<div class="panel"><h2>Gợi ý nhận xét cho phụ huynh</h2><p class="muted mini">Nhận xét tự động từ số liệu hiện có, cần giáo viên xem lại trước khi gửi.</p>'+(byStudent.length?byStudent.map(g=>'<div class="remark"><h3>'+esc(g.name)+'</h3><p class="muted mini">'+g.attempts+' lượt làm · Trung bình '+g.avg.toFixed(1)+'/10</p><p data-protected-material>'+esc(remarks(g))+'</p></div>').join(''):'<div class="empty">Chưa có dữ liệu để tạo nhận xét.</div>')+'</div>';
  out.innerHTML=body;
  if(reportView==='students'){document.querySelector('#studentFilter').onchange=e=>{selectedReportStudent=e.target.value;draw()};bindAttempts(rs.filter(r=>selectedReportStudent==='all'||r.name+' · '+r.className===selectedReportStudent))}
  else if(reportView==='overview')bindAttempts(rs.slice(0,8));else if(reportView==='attempts')bindAttempts(rs);
@@ -638,8 +643,8 @@ function excelFiles(rs){
  const sheets=[
  ['Kết quả',reportRows(rs)],
  ['Theo lớp',[['Lớp','Lượt làm','Điểm TB','Câu đúng','Tổng câu'],...groups.map(g=>[g.name,g.attempts,Number(g.avg.toFixed(1)),g.correct,g.total])]],
- ['Theo học sinh',[['Học sinh','Lượt làm','Điểm TB','Nhận xét'],...students.map(g=>[g.name,g.attempts,Number(g.avg.toFixed(1)),remarks(g)])]],
- ['Phân tích câu hỏi',[['Câu hỏi','Lượt trả lời','Lượt sai','Tỷ lệ sai (%)'],...q.map(x=>[x.q,x.n,x.wrong,Math.round(x.wrong/x.n*100)])]]
+ ['Theo học sinh',[['Học sinh','Lượt làm','Điểm TB','Nhận xét'],...students.map(g=>[g.name,g.attempts,Number(g.avg.toFixed(1)),remarks(g,false)])]],
+ ['Phân tích câu hỏi',[['Mục câu hỏi (không kèm đề)','Lượt trả lời','Lượt sai','Tỷ lệ sai (%)'],...q.map((x,i)=>['Mục '+(i+1),x.n,x.wrong,Math.round(x.wrong/x.n*100)])]]
  ];
  const files={'[Content_Types].xml':XML+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>',
  '_rels/.rels':XML+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
@@ -651,7 +656,7 @@ function excelFiles(rs){
 function wordFiles(rs,sourceLabel){
  const para=t=>'<w:p><w:r><w:t xml:space="preserve">'+xmlEscape(t)+'</w:t></w:r></w:p>';
  const groups=groupStat(rs,r=>r.name+' · '+r.className);
- const content=[para('HALI LANGUAGE CENTER — BÁO CÁO LUYỆN TẬP'),para(sourceLabel||(useExamples?'DỮ LIỆU MINH HỌA':'Kết quả luyện tập được lưu trên thiết bị')),para('Số lượt làm bài: '+rs.length),...groups.flatMap(g=>[para(g.name),para('Điểm trung bình: '+g.avg.toFixed(1)+'/10 · '+g.attempts+' lượt làm'),para(remarks(g)),para('')])].join('');
+ const content=[para('HALI LANGUAGE CENTER — BÁO CÁO LUYỆN TẬP'),para(sourceLabel||(useExamples?'DỮ LIỆU MINH HỌA':'Kết quả luyện tập được lưu trên thiết bị')),para('Số lượt làm bài: '+rs.length),...groups.flatMap(g=>[para(g.name),para('Điểm trung bình: '+g.avg.toFixed(1)+'/10 · '+g.attempts+' lượt làm'),para(remarks(g,false)),para('')])].join('');
  return {'[Content_Types].xml':XML+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
  '_rels/.rels':XML+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
  'word/document.xml':XML+'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+content+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>'}
@@ -936,7 +941,7 @@ async function cloudDashboard(){
     const rs=groups.flatMap(g=>g.docs.map(d=>normalizeResult(d.data()))).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     if(select.value!==cid||current!=='dashboard'||!canManage(cid)||!out.isConnected)return;
     const students=groupStat(rs,r=>r.name+' · '+r.className),qs=questionStat(rs);
-    out.innerHTML=statsMarkup(rs)+'<div class="section-head"><h2>Danh sách bài nộp</h2><div class="actions"><button class="btn light" id="cloudCSV">CSV</button><button class="btn light" id="cloudWord">Word</button><button class="btn yellow" id="cloudExcel">Excel</button><button class="btn light" id="cloudPDF">In / PDF</button></div></div>'+(rs.length?resultRows(rs,true).replace('<th>Chi tiết</th>','<th>Chi tiết</th><th>Thông báo phụ huynh</th>').replace(/<\/td><\/tr>/g,(()=>{let i=0;return()=>'</td><td><button class="btn light small" data-draft-parent="'+(i++)+'">Soạn Zalo</button></td></tr>'})())+'<div id="parentDraft"></div>':resultRows(rs,true))+'<div id="attempt-detail"></div><div class="section-head"><h2>Theo học sinh</h2></div>'+groupedTable(students)+'<div class="section-head"><h2>Phân tích câu hỏi</h2></div>'+(qs.length?'<div class="table-scroll"><table><thead><tr><th>Câu hỏi</th><th>Lượt trả lời</th><th>Lượt sai</th><th>Tỷ lệ sai</th></tr></thead><tbody>'+qs.map(q=>'<tr><td>'+esc(q.q)+'</td><td>'+q.n+'</td><td class="wrong-cell">'+q.wrong+'</td><td>'+Math.round(q.wrong/q.n*100)+'%</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Chưa có chi tiết câu hỏi.</p>')+'<div class="section-head"><h2>Gợi ý nhận xét</h2></div><p class="muted mini">Giáo viên kiểm tra nhận xét trước khi gửi phụ huynh.</p>'+students.map(g=>'<div class="remark"><h3>'+esc(g.name)+'</h3><p>'+esc(remarks(g))+'</p></div>').join('');
+    out.innerHTML=statsMarkup(rs)+'<div class="section-head"><h2>Danh sách bài nộp</h2><div class="actions"><button class="btn light" id="cloudCSV">CSV</button><button class="btn light" id="cloudWord">Word</button><button class="btn yellow" id="cloudExcel">Excel</button><button class="btn light" id="cloudPDF">In / PDF</button></div></div>'+(rs.length?resultRows(rs,true).replace('<th>Chi tiết</th>','<th>Chi tiết</th><th>Thông báo phụ huynh</th>').replace(/<\/td><\/tr>/g,(()=>{let i=0;return()=>'</td><td><button class="btn light small" data-draft-parent="'+(i++)+'">Soạn Zalo</button></td></tr>'})())+'<div id="parentDraft"></div>':resultRows(rs,true))+'<div id="attempt-detail"></div><div class="section-head"><h2>Theo học sinh</h2></div>'+groupedTable(students)+'<div class="section-head"><h2>Phân tích câu hỏi</h2></div>'+(qs.length?'<div class="table-scroll" data-protected-material><table><thead><tr><th>Câu hỏi</th><th>Lượt trả lời</th><th>Lượt sai</th><th>Tỷ lệ sai</th></tr></thead><tbody>'+qs.map((q,i)=>'<tr><td><small>Mục '+(i+1)+' · </small>'+esc(q.q)+'</td><td>'+q.n+'</td><td class="wrong-cell">'+q.wrong+'</td><td>'+Math.round(q.wrong/q.n*100)+'%</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Chưa có chi tiết câu hỏi.</p>')+'<div class="section-head"><h2>Gợi ý nhận xét</h2></div><p class="muted mini">Giáo viên kiểm tra nhận xét trước khi gửi phụ huynh.</p>'+students.map(g=>'<div class="remark"><h3>'+esc(g.name)+'</h3><p data-protected-material>'+esc(remarks(g))+'</p></div>').join('');
     bindAttempts(rs);wireParentDraft(out,rs,cid);
     document.querySelector('#cloudCSV').onclick=()=>{if(canManage(cid))exportResults(rs)};
     document.querySelector('#cloudExcel').onclick=()=>{if(canManage(cid))exportReport('xlsx',rs,true)};
@@ -1757,7 +1762,41 @@ success=function(){as2OldSuccess();const r=lastResult;if(!r?.title?.startsWith('
 
 try {route(params.has('assignment')?'join':guestInbox.cid?'classInbox':({'#ketqua':'history','#baocao':'report'}[location.hash]||'library'));initCloud();}catch(e){console.error('Không thể mở HALI:',e);app.innerHTML='<div class="panel" role="alert"><h2>Chưa tải được nội dung</h2><p>Vui lòng tải lại để mở thư viện HALI.</p><button class="btn" onclick="location.reload()">Tải lại trang</button></div>';}
 </script>
-<script>/* learning-copy-guard v1 */(function installLearningCopyGuard(){const style=document.createElement('style');style.id='learning-copy-guard-style';style.textContent='#app.learning-copy-guard,#app.learning-copy-guard *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none}#app.learning-copy-guard input,#app.learning-copy-guard textarea,#app.learning-copy-guard [contenteditable=true]{-webkit-user-select:text!important;user-select:text!important}#app.learning-copy-guard img,#app.learning-copy-guard svg{-webkit-user-drag:none}@media print{body.learning-copy-guard-page > *{display:none!important}body.learning-copy-guard-page::before{display:block!important;padding:24px;color:#222;background:#fff;content:"Tài liệu học tập được bảo vệ. Học sinh không được in nội dung."}}';document.head.appendChild(style);const protectedViews=new Set(['category','flashcards','intro','quiz','success']);const protectedView=()=>!isStaff()&&protectedViews.has(current);const answerView=()=>current==='quiz'||current==='category';const editable=t=>t instanceof Element&&!!t.closest('input:not([type=button]):not([type=submit]),textarea,[contenteditable=true]');const sync=()=>{const locked=protectedView();app.classList.toggle('learning-copy-guard',locked);document.body.classList.toggle('learning-copy-guard-page',locked);};let lastNotice=0;function warn(){const now=Date.now();if(now-lastNotice<1700)return;lastNotice=now;toast('Tài liệu học tập được bảo vệ. Không sao chép, tải xuống hoặc in nội dung.');}const cancel=(e,message=false)=>{if(e.defaultPrevented)return;e.preventDefault();if(message)warn();};for(const type of ['copy','cut','contextmenu','dragstart','selectstart','paste','drop']){document.addEventListener(type,e=>{if(!protectedView()||e.defaultPrevented)return;if(type==='selectstart'&&editable(e.target))return;if(type==='paste'&&!answerView())return;if(type==='drop'&&!answerView()&&editable(e.target))return;cancel(e,['copy','cut','paste','drop'].includes(type));},true);}document.addEventListener('keydown',e=>{if(!protectedView()||e.defaultPrevented||!(e.ctrlKey||e.metaKey))return;const k=(e.key||'').toLowerCase();if(['c','x','s','p'].includes(k)||(k==='v'&&answerView())||(k==='a'&&!editable(e.target)))cancel(e,true);},true);document.addEventListener('click',e=>{if(!protectedView()||e.defaultPrevented)return;if(e.target instanceof Element&&e.target.closest('#app a[download]'))cancel(e,true);},true);const observer=new MutationObserver(sync);observer.observe(app,{childList:true,subtree:true});observer.observe(role,{childList:true,subtree:true});window.addEventListener('pageshow',sync);window.addEventListener('beforeprint',sync);sync();})();</script>
+<script>/* learning-copy-guard v1 */(function installLearningCopyGuard(){const style=document.createElement('style');style.id='learning-copy-guard-style';style.textContent='#app.learning-copy-guard,#app.learning-copy-guard *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none}#app.learning-copy-guard input,#app.learning-copy-guard textarea,#app.learning-copy-guard [contenteditable=true]{-webkit-user-select:text!important;user-select:text!important}#app.learning-copy-guard img,#app.learning-copy-guard svg{-webkit-user-drag:none}@media print{body.learning-copy-guard-page > *{display:none!important}body.learning-copy-guard-page::before{display:block!important;padding:24px;color:#222;background:#fff;content:"Tài liệu học tập được bảo vệ. Không được in nội dung."}}';document.head.appendChild(style);const protectedViews=new Set(['category','flashcards','intro','quiz','success']);
+  const selector='[data-protected-material],#attempt-detail,#g69ResultDetail,#v2ResultDetail';
+  const protectedView=()=>protectedViews.has(current);
+  const sections=()=>Array.from(app.querySelectorAll(selector)).filter(x=>x.childElementCount||x.textContent.trim());
+  const inside=t=>t instanceof Element&&!!t.closest(selector);
+  const selectionProtected=()=>{const s=document.getSelection?.();if(!s||s.isCollapsed)return false;for(let i=0;i<s.rangeCount;i++){const r=s.getRangeAt(i);if(sections().some(x=>r.intersectsNode(x)))return true}return false;};
+  const answerView=()=>current==='quiz'||current==='category';
+  const editable=t=>t instanceof Element&&!!t.closest('input:not([type=button]):not([type=submit]),textarea,[contenteditable=true]');
+  const sync=()=>{const locked=protectedView();app.classList.toggle('learning-copy-guard',locked);document.body.classList.toggle('learning-copy-guard-page',locked);
+    const media=locked?app.querySelectorAll('audio,video'):sections().flatMap(x=>Array.from(x.querySelectorAll('audio,video')));
+    for(const m of media){const flags=new Set((m.getAttribute('controlslist')||'').split(/\s+/).filter(Boolean));flags.add('nodownload');m.setAttribute('controlslist',[...flags].join(' '));if(m.tagName==='VIDEO')m.setAttribute('disablepictureinpicture','');}
+  };
+  let lastNotice=0;
+  function warn(){const now=Date.now();if(now-lastNotice<1700)return;lastNotice=now;toast('Tài liệu học tập được bảo vệ. Không sao chép, tải xuống hoặc in nội dung.');}
+  const cancel=(e,message=false)=>{if(e.defaultPrevented)return;e.preventDefault();if(message)warn();};
+  for(const type of ['copy','cut','contextmenu','dragstart','selectstart','paste','drop']){
+    document.addEventListener(type,e=>{
+      const sensitive=protectedView()||inside(e.target)||(['copy','cut','dragstart'].includes(type)&&selectionProtected());
+      if(!sensitive||e.defaultPrevented)return;
+      if(type==='selectstart'&&editable(e.target))return;
+      if(type==='paste'&&!answerView())return;
+      if(type==='drop'&&!answerView()&&editable(e.target))return;
+      cancel(e,['copy','cut','paste','drop'].includes(type));
+    },true);
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.defaultPrevented||!(e.ctrlKey||e.metaKey))return;
+    const k=(e.key||'').toLowerCase(),full=protectedView(),partial=inside(e.target)||selectionProtected(),hasParts=sections().length>0;
+    if((full&&(['c','x','s','p'].includes(k)||(k==='v'&&answerView())||(k==='a'&&!editable(e.target))))||
+       (partial&&(['c','x','s'].includes(k)||(k==='a'&&!editable(e.target))))||(hasParts&&k==='s')||(hasParts&&k==='a'&&!editable(e.target)))cancel(e,true);
+  },true);
+  document.addEventListener('click',e=>{const a=e.target instanceof Element&&e.target.closest('#app a[download]');if(a&&(protectedView()||inside(a))&&!e.defaultPrevented)cancel(e,true);},true);
+  const observer=new MutationObserver(sync);
+  observer.observe(app,{childList:true,subtree:true});observer.observe(role,{childList:true,subtree:true});
+  window.addEventListener('pageshow',sync);window.addEventListener('beforeprint',sync);sync();})();</script>
 <script>
 // Academy Stars 3 | protected Movers library. No questions or answer key in the public repo.
 const AS3_HASH='79631e3d78013189986acd7c5e65f7a1481be6001545462457bcbf8bd5251062';
