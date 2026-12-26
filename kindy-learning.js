@@ -51,7 +51,7 @@ const css=document.createElement('style');css.textContent=`
 .kindy-study #kindyFlip::after{top:7px;right:10px;z-index:3;pointer-events:none}
 `;document.head.append(css);
 const v='20261226-kindy-photo1',loads=new Map();
-function loadJS(file){if(!file)return Promise.resolve();if(!loads.has(file)){const p=new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src=file+'?v='+v;tag.onload=resolve;tag.onerror=()=>{tag.remove();reject(new Error('Không tải được '+file))};document.head.append(tag)});loads.set(file,p);p.catch(()=>loads.delete(file));}return loads.get(file)}
+function loadJS(file){if(!file)return Promise.resolve();if(!loads.has(file)){const p=new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src=file+'?v='+(file.startsWith('kindy-photo-')?'20261226-kindy-photo4':v);tag.onload=resolve;tag.onerror=()=>{tag.remove();reject(new Error('Không tải được '+file))};document.head.append(tag)});loads.set(file,p);p.catch(()=>loads.delete(file));}return loads.get(file)}
 const opwPictures=new Map(opwDecks.flatMap(d=>d.flash).map(f=>[lower(f.word),f.image]));
 const asKey=new Map(Object.keys(window.AS_FLASH_INDEX||{}).map(k=>[lower(k),k]));
 async function existingAsset(w){let key=asKey.get(lower(w))||asKey.get(spellAliases[lower(w)]);if(!key)return {};return asGetAsset(key).catch(()=>({}))}
@@ -191,3 +191,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-kindy-nav]
 const priorRoute=route;route=function(page){if((current==='flashcards'&&active?.kindy&&page!=='flashcards')||(current==='quiz'&&state?.assigned&&page!=='quiz')){stop();serial++;state=null}return priorRoute(page)};
 if(current==='library')library();
 })();
+
