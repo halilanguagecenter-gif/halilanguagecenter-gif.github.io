@@ -181,7 +181,7 @@ const supplementalIds=['grade6','grade7','grade8','grade9'];
 const isSupplemental=cat=>supplementalIds.includes(cat);
 const versionedSupplemental=cat=>['grade6','grade7','grade8'].includes(cat);
 const supplementalVersion=w=>Number(w.version||1)===2?2:1;
-for(const [i,id] of supplementalIds.entries()){const n=i+6;cats.push({id,name:'Lớp '+n,desc:'Tiếng Anh THCS · Global Success',group:'Tài liệu bổ sung',symbol:String(n),sub:'GRADE '+n,tint:['#e4efff','#fff0d2','#d6f3f6','#e6edf9'][i],accent:['#214c87','#97510f','#187d93','#254778'][i]});}
+for(const [i,id] of supplementalIds.entries()){const n=i+6;cats.push({id,name:'Lớp '+n,desc:'Tiếng Anh THCS · Global Success',group:'Tài liệu bổ trợ',symbol:String(n),sub:'GRADE '+n,tint:['#e4efff','#fff0d2','#d6f3f6','#e6edf9'][i],accent:['#214c87','#97510f','#187d93','#254778'][i]});}
 const mc=(q,o,a)=>({q,o,a,type:'mc'}),fill=(q,a)=>({q,a,type:'fill'});
 const make=(id,cat,title,unit,stations)=>({id,cat,title,unit,stations});
 const S=(name,...questions)=>({name,questions});
@@ -236,7 +236,7 @@ function courseGroups(){
  return found.length?found.map(c=>'<section class="class-section"><div class="class-section-head"><div class="class-heading"><span class="class-emblem" style="background:'+c.tint+';color:'+c.accent+'">'+esc(c.symbol)+'</span><div><h2>'+esc(c.name)+'</h2><p>'+esc(c.desc)+'</p></div></div><span class="class-count">'+worksheets.filter(w=>w.cat===c.id).length+' nội dung</span></div><div class="subject-grid">'+modesFor(c).map(m=>sectionCard(c,m)).join('')+'</div></section>').join(''):'<div class="empty panel">Không tìm thấy nội dung phù hợp.</div>';
 }
 function gradeTabs(){
- return '<div class="class-tabs" aria-label="Chọn lớp">'+[{id:'all',name:'Tất cả'},...cats.filter(c=>mainIds.includes(c.id)),{id:'extra',name:'Tài liệu bổ sung'}].map(c=>'<button type="button" class="class-tab '+(selectedCourse===c.id?'active':'')+'" data-select-course="'+c.id+'" aria-pressed="'+(selectedCourse===c.id)+'">'+esc(c.name)+'</button>').join('')+'</div>';
+ return '<div class="class-tabs" aria-label="Chọn lớp">'+[{id:'all',name:'Tất cả'},...cats.filter(c=>mainIds.includes(c.id)),{id:'extra',name:'Tài liệu bổ trợ'}].map(c=>'<button type="button" class="class-tab '+(selectedCourse===c.id?'active':'')+'" data-select-course="'+c.id+'" aria-pressed="'+(selectedCourse===c.id)+'">'+esc(c.name)+'</button>').join('')+'</div>';
 }
 function library(){
  app.innerHTML='<section class="welcome-bar"><div><p class="welcome-kicker">HALI LANGUAGE CENTER</p><h1>Học tiếng Anh, chinh phục từng ngày.</h1><p>Chọn cấp độ và nội dung em muốn luyện tập.</p></div><div class="welcome-info"><strong>HALI Online Learning</strong><span>Cambridge English · Grammar</span></div></section><section class="library-controls">'+gradeTabs()+'<div class="library-searchbar"><div><h2>Thư viện phiếu bài tập</h2><p>Chọn cấp độ, worksheet luyện tập hoặc bài kiểm tra theo giáo trình.</p></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" aria-label="Tìm phiếu bài tập" placeholder="Tìm lớp, chủ điểm, bài tập..." value="'+esc(query)+'"></label></div></section><div id="courses">'+courseGroups()+'</div>';
@@ -1468,14 +1468,14 @@ function camLevelCard(id){
  return camFolderCard(id,camLevelLabels[id]||c.name,id==='fce'&&!count?'Chưa có học liệu':c.desc,c.symbol,c.tint,c.accent);
 }
 function schoolsRootCard(){return '<button type="button" class="cam-root-card" data-cam-nav="schools"><span aria-hidden="true" class="cam-cover schools-cover">A2–B2</span><span class="cam-root-copy"><strong>English for Schools</strong><small>KET · PET · FCE</small><span class="cam-open">Mở thư mục →</span></span></button>'}
-function supplementalRootCard(){return '<button type="button" class="cam-root-card" data-cam-nav="extraRoot"><span aria-hidden="true" class="cam-cover supplement-cover">6–9</span><span class="cam-root-copy"><strong>Tài liệu bổ sung</strong><small>Lớp 6 · Lớp 7 · Lớp 8 · Lớp 9</small><span class="cam-open">Mở thư mục →</span></span></button>'}
+function supplementalRootCard(){return '<button type="button" class="cam-root-card" data-cam-nav="extraRoot"><span aria-hidden="true" class="cam-cover supplement-cover">6–9</span><span class="cam-root-copy"><strong>Tài liệu bổ trợ</strong><small>Lớp 6 · Lớp 7 · Lớp 8 · Lớp 9</small><span class="cam-open">Mở thư mục →</span></span></button>'}
 const camEmpty=()=>'<div class="empty panel">Không tìm thấy nội dung phù hợp.</div>';
 courseGroups=function(){
  const q=camNormalized(query.trim());
  if(selectedCourse==='all'){
   const matched=!q||camNormalized('Cambridge English Young Learners YLE').includes(q)||camCourseIds.some(id=>camMatchesCourse(id,q));
   const schoolMatch=camMatchesGroup(schoolsGroup,q);
-  const extraMatch=!q||camNormalized('Tài liệu bổ sung Tiếng Anh THCS Global Success').includes(q)||supplementalIds.some(id=>camMatchesCourse(id,q));
+  const extraMatch=!q||camNormalized('Tài liệu bổ trợ Tiếng Anh THCS Global Success').includes(q)||supplementalIds.some(id=>camMatchesCourse(id,q));
   return matched||schoolMatch||extraMatch?'<div class="cam-root-grid">'+(matched?camRootCard():'')+(schoolMatch?schoolsRootCard():'')+(extraMatch?supplementalRootCard():'')+'</div>':camEmpty();
  }
  if(selectedCourse==='schools'){
@@ -1503,12 +1503,12 @@ courseGroups=function(){
 };
 gradeTabs=function(){
  const root=schoolInLibrary()?'schools':camInLibrary()?'cambridge':isSupplemental(selectedCourse)||selectedCourse==='extra'?'extra':'all';
- const tabs='<div class="class-tabs" aria-label="Chọn chương trình">'+[{id:'all',name:'Tất cả'},{id:'cambridge',name:'Cambridge English'},{id:'schools',name:'English for Schools'},{id:'extra',name:'Tài liệu bổ sung'}].map(c=>'<button type="button" class="class-tab '+(root===c.id?'active':'')+'" data-select-course="'+c.id+'" aria-pressed="'+(root===c.id)+'">'+esc(c.name)+'</button>').join('')+'</div>';
+ const tabs='<div class="class-tabs" aria-label="Chọn chương trình">'+[{id:'all',name:'Tất cả'},{id:'cambridge',name:'Cambridge English'},{id:'schools',name:'English for Schools'},{id:'extra',name:'Tài liệu bổ trợ'}].map(c=>'<button type="button" class="class-tab '+(root===c.id?'active':'')+'" data-select-course="'+c.id+'" aria-pressed="'+(root===c.id)+'">'+esc(c.name)+'</button>').join('')+'</div>';
  const crumb=(key,label,active)=>active?'<span aria-current="page">'+esc(label)+'</span>':'<button type="button" class="cam-crumb-button" data-cam-nav="'+key+'">'+esc(label)+'</button>';
  const breadcrumb=items=>'<nav class="cam-breadcrumb" aria-label="Đường dẫn thư viện">'+items.join('<span aria-hidden="true">/</span>')+'</nav>';
  if(isSupplemental(selectedCourse)){
   const c=cats.find(x=>x.id===selectedCourse);
-  return tabs+breadcrumb([crumb('extraRoot','Tài liệu bổ sung',false),crumb(c.id,c.name,true)]);
+  return tabs+breadcrumb([crumb('extraRoot','Tài liệu bổ trợ',false),crumb(c.id,c.name,true)]);
  }
  if(schoolCourseIds.includes(selectedCourse))return tabs+breadcrumb([crumb('schools','English for Schools',false),crumb(selectedCourse,camLevelLabels[selectedCourse],true)]);
  if(camInLibrary()){
@@ -1531,7 +1531,7 @@ library=function(){
   if(p)p.textContent=camCourseIds.includes(selectedCourse)?'Chọn nội dung luyện tập.':group?'Chọn cấp độ.':'Chọn chương trình hoặc ngữ pháp.';
   if(input)input.placeholder='Tìm cấp độ, chủ điểm...';
  }else if(h&&(selectedCourse==='extra'||isSupplemental(selectedCourse))){
-  h.textContent=selectedCourse==='extra'?'Tài liệu bổ sung':cats.find(c=>c.id===selectedCourse).name;
+  h.textContent=selectedCourse==='extra'?'Tài liệu bổ trợ':cats.find(c=>c.id===selectedCourse).name;
   if(p)p.textContent=selectedCourse==='extra'?'Chọn nhóm lớp 6–9.':'Chọn nội dung học theo Unit.';
   if(input)input.placeholder='Tìm lớp, chủ điểm...';
  }else if(h&&selectedCourse==='all'){
