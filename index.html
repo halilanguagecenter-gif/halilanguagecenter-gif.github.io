@@ -783,6 +783,14 @@ async function submitAssigned(r){
   if(!cloud.ready||!auth.currentUser?.isAnonymous||!i?.running||i.uid!==auth.currentUser.uid||i.cid!==active.cid||i.aid!==active.id)throw Error('Phiên làm bài đã khóa.');
   const sid=i.sid||i.uid,ref=resultRef(i.cid,i.aid,sid),attempt=haliAttemptRef(i.cid,i.aid,sid);
   const real={name:i.name,className:i.className,title:i.title,score:r.score,total:r.total,date:api.serverTimestamp(),minutes:Math.min(10080,r.minutes),detail:r.detail,...(sid!==i.uid?{studentId:sid}:{})};
+  // With a verified pupil code the two writes are atomic. Firestore rules
+  // check the open assignment, matching attempt, ownership, expiry, and
+  // absence of existing results in the same commit. Avoid three additional
+  // transaction reads that exhaust the rule document-access budget.
+  if(sid!==i.uid){
+    const batch=api.writeBatch(db);batch.set(ref,real);batch.update(attempt,{status:'submitted',runId:i.runId,submittedAt:api.serverTimestamp()});await batch.commit();
+    i.running=false;haliIntegrity=null;lastResult={...r,name:i.name,className:i.className,assigned:true};draft=null;route('success');return;
+  }
   await api.runTransaction(db,async tx=>{
     const assigned=await tx.get(assignmentRef(i.cid,i.aid));if(!assigned.exists()||!assigned.data().active||deadlineExpired(assigned.data()))throw Error('Bài đã đóng hoặc hết hạn.');
     const a=await tx.get(attempt),previous=await tx.get(ref);
