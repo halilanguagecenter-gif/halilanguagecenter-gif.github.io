@@ -284,7 +284,7 @@ function testTaking(){
   const onChange=()=>{if(el.type==='radio'&&!el.checked)return;const si=+el.dataset.ts,qi=+el.dataset.tq,q=w.stations[si].questions[qi];if(el.dataset.tp!==undefined){const parts=Array.from({length:q.parts.length},(_,i)=>draft.answers[si][qi].split(' | ')[i]||'');parts[+el.dataset.tp]=el.value;draft.answers[si][qi]=parts.join(' | ')}else draft.answers[si][qi]=el.value;persistDraft();update()};
   el.addEventListener(el.tagName==='SELECT'||el.type==='radio'?'change':'input',onChange);
  });
- button.onclick=async()=>{if(button.disabled||!w.stations.every((s,i)=>s.questions.every((q,j)=>testComplete(q,draft.answers[i][j]))))return;if(!confirm('Em chắc chắn muốn nộp toàn bộ bài Test? Sau khi nộp, em không thể sửa câu trả lời.'))return;button.disabled=true;draft.checked=w.stations.map(()=>true);await submit();if(current==='quiz'&&draft){draft.checked=w.stations.map(()=>false);update()}};
+ button.onclick=async()=>{if(button.disabled||!w.stations.every((s,i)=>s.questions.every((q,j)=>testComplete(q,draft.answers[i][j]))))return;if(!haliConfirmSubmit('Em chắc chắn muốn nộp toàn bộ bài Test? Sau khi nộp, em không thể sửa câu trả lời.'))return;button.disabled=true;draft.checked=w.stations.map(()=>true);await submit();if(current==='quiz'&&draft){draft.checked=w.stations.map(()=>false);update()}};
  update();
 }
 
@@ -765,16 +765,32 @@ async function openAssigned(cid,aid,preview=false){
       const r=await api.getDocFromServer(resultRef(cid,aid,auth.currentUser.uid));
       if(r.exists()){lastResult=normalizeResult(r.data());lastResult.assigned=true;route('success');return;}
       if(deadlineExpired(active)){closeExpiredTask();return;}
+      const attempt=await api.getDocFromServer(haliAttemptRef(cid,aid,auth.currentUser.uid));
+      if(attempt.exists()){
+        const a=attempt.data();
+        if(a.status==='locked'||a.status==='closed'){haliIntegrity={cid,aid,uid:auth.currentUser.uid,...a,running:false};route('haliLocked');return;}
+        if(a.status==='inProgress'){haliIntegrity={cid,aid,uid:auth.currentUser.uid,...a,running:true};await haliFlag('interrupted');return;}
+        if(a.status==='submitted'){toast('Bài đã được ghi nhận nộp.');route('library');return;}
+        if(a.status==='ready')active.haliPreviousName=a.name;
+      }
     }
     route('intro');watchAssignedRecall(cid,aid,active);
   }catch(e){document.querySelector('#joinStatus').textContent='Không mở được phiếu. Link có thể đã hết hiệu lực hoặc đã đóng.';console.error(e);}
 }
 function normalizeResult(r){return {...r,date:r.date?.toDate?r.date.toDate().toISOString():r.date}}
 async function submitAssigned(r){
-  if(!cloud.ready||!auth.currentUser?.isAnonymous)throw new Error('Cần phiên học sinh.');
-  const ref=resultRef(active.cid,active.id,auth.currentUser.uid);
-  const real={name:r.name,className:r.className,title:r.title,score:r.score,total:r.total,date:api.serverTimestamp(),minutes:Math.min(10080,r.minutes),detail:r.detail};
-  await api.runTransaction(db,async tx=>{const assigned=await tx.get(assignmentRef(active.cid,active.id));if(!assigned.exists()||!assigned.data().active)throw Error('Bài đã thu hồi.');tx.set(ref,real)});lastResult={...r,assigned:true};draft=null;route('success');
+  const i=haliIntegrity;
+  if(!cloud.ready||!auth.currentUser?.isAnonymous||!i?.running||i.uid!==auth.currentUser.uid||i.cid!==active.cid||i.aid!==active.id)throw Error('Phiên làm bài đã khóa.');
+  const ref=resultRef(i.cid,i.aid,i.uid),attempt=haliAttemptRef(i.cid,i.aid,i.uid);
+  const real={name:i.name,className:i.className,title:i.title,score:r.score,total:r.total,date:api.serverTimestamp(),minutes:Math.min(10080,r.minutes),detail:r.detail};
+  await api.runTransaction(db,async tx=>{
+    const assigned=await tx.get(assignmentRef(i.cid,i.aid));if(!assigned.exists()||!assigned.data().active||deadlineExpired(assigned.data()))throw Error('Bài đã đóng hoặc hết hạn.');
+    const a=await tx.get(attempt),previous=await tx.get(ref);
+    if(previous.exists())throw Error('Bài này đã nộp.');
+    if(!i.running||!a.exists()||a.data().status!=='inProgress'||a.data().runId!==i.runId||a.data().ownerUid!==i.uid)throw Error('Phiên làm bài đã khóa.');
+    tx.set(ref,real);tx.update(attempt,{status:'submitted',runId:i.runId,submittedAt:api.serverTimestamp()});
+  });
+  i.running=false;haliIntegrity=null;lastResult={...r,name:i.name,className:i.className,assigned:true};draft=null;route('success');
 }
 function classes(){
   if(!isStaff())return route('login');
@@ -1026,7 +1042,7 @@ let bulkRecallUnsub=null;
 function stopBulkRecallWatch(){if(bulkRecallUnsub){bulkRecallUnsub();bulkRecallUnsub=null;}}
 function watchAssignedRecall(cid,aid,w){
  stopBulkRecallWatch();if(w.preview||!api.onSnapshot)return;
- const close=()=>{if(active?.id!==aid||active?.cid!==cid||!['intro','quiz'].includes(current))return;stopBulkRecallWatch();draft=null;active=null;route(guestInbox.cid===cid?'classInbox':'library');toast('Bài đã được thu hồi hoặc quyền truy cập đã thay đổi.');};
+ const close=()=>{if(active?.id!==aid||active?.cid!==cid||!['intro','quiz'].includes(current))return;stopBulkRecallWatch();haliCloseAttempt('withdrawn');draft=null;active=null;route(guestInbox.cid===cid?'classInbox':'library');toast('Bài đã được thu hồi hoặc quyền truy cập đã thay đổi.');};
  bulkRecallUnsub=api.onSnapshot(assignmentRef(cid,aid),snap=>{if(snap.metadata.fromCache)return;if(!snap.exists()||!snap.data().active){close();return;}if(active?.id===aid&&active?.cid===cid){active.dueAt=snap.data().dueAt??null;if(deadlineExpired(active))closeExpiredTask();}},err=>{if(err?.code==='permission-denied')close();});
  armDeadline(cid,aid,w);
 }
@@ -1391,7 +1407,7 @@ const deadlineStopRecall=stopBulkRecallWatch;
 stopBulkRecallWatch=function(){stopDeadlineTimer();return deadlineStopRecall();};
 function closeExpiredTask(){
  if(!active?.assigned||active.preview||!['intro','quiz','join'].includes(current))return;
- const w=active;stopBulkRecallWatch();
+ const w=active;stopBulkRecallWatch();haliCloseAttempt('deadline');
  
  draft=null;active=null;route((guestInbox.cid===w.cid?'classInbox':'library'));toast('Bài đã hết hạn nộp. Liên hệ giáo viên để được gia hạn.');
 }
@@ -1687,7 +1703,7 @@ function as2Quiz(){
  app.querySelectorAll('[data-as2-field]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{const [i,j]=el.dataset.as2Field.split('-').map(Number);set(i,j,el.value)}));
  app.querySelectorAll('[data-as2-mark]').forEach(b=>b.onclick=()=>{const [i,j,k]=b.dataset.as2Mark.split('-').map(Number),q=w.stations[i].questions[j],val=draft.answers[i][j];set(i,j,q.as2Tick.kind==='tf'?(val===q.o[0]?q.o[1]:q.o[0]):q.o[k])});
  const check=app.querySelector('#as2Check');if(check)check.onclick=()=>{if(check.disabled)return;draft.checked[station]=true;persistDraft();quiz()};
- const submitBtn=app.querySelector('#submit');if(submitBtn)submitBtn.onclick=async()=>{if(submitBtn.disabled)return;if(test&&!confirm('Nộp toàn bộ bài Test? Em không thể sửa sau khi nộp.'))return;if(test)draft.checked=w.stations.map(()=>true);submitBtn.disabled=true;try{await submit()}catch(e){submitBtn.disabled=false;showError(e)}};progress();
+ const submitBtn=app.querySelector('#submit');if(submitBtn)submitBtn.onclick=async()=>{if(submitBtn.disabled)return;if(test&&!haliConfirmSubmit('Nộp toàn bộ bài Test? Em không thể sửa sau khi nộp.'))return;if(test)draft.checked=w.stations.map(()=>true);submitBtn.disabled=true;try{await submit()}catch(e){submitBtn.disabled=false;showError(e)}};progress();
 }
 
 worksheets.push(...(window.AS2_WORKSHEETS||[]));
@@ -1797,6 +1813,123 @@ success=function(){submissionReviewBase();const r=lastResult;if(!Array.isArray(r
  const rows=r.detail,correct=rows.filter(q=>q.correct).length;
  app.insertAdjacentHTML('beforeend','<section class="panel"><h2>Chi tiết đáp án</h2><p>'+correct+' câu đúng · '+(rows.length-correct)+' câu sai</p>'+rows.map(q=>'<div class="test-question '+(q.correct?'correct':'wrong')+'"><strong>'+esc(q.question)+'</strong><span>'+(q.correct?'✓ Đúng':'✗ Sai')+'</span><span>Em trả lời: '+esc(q.answer)+'</span><span>Đáp án: '+esc(q.expected)+'</span></div>').join('')+'</section>');
 };
+
+/* HALI assigned-worksheet integrity: stable guest UID, atomic result + attempt,
+   scoped teacher-only history and explicit reopening. No change to local practice. */
+let haliIntegrity=null,haliStarting=false,haliLeftWhileStarting=false,haliConfirming=false;
+const haliAttemptRef=(cid,aid,uid)=>api.doc(db,'classes',cid,'assignments',aid,'attempts',uid);
+const haliAttemptCollection=(cid,aid)=>api.collection(db,'classes',cid,'assignments',aid,'attempts');
+const haliViolationCollection=(cid,aid)=>api.collection(db,'classes',cid,'assignments',aid,'violations');
+const haliReasonLabel=r=>({hidden:'Chuyển tab / rời ứng dụng',blur:'Rời cửa sổ làm bài',pagehide:'Đóng hoặc tải lại trang',navigate:'Rời bài đang làm',interrupted:'Phiên làm bài bị gián đoạn',deadline:'Đã hết hạn',withdrawn:'Bài bị thu hồi'})[r]||'Phiên bị khóa';
+const haliStatusLabel=s=>({inProgress:'Đang làm / chưa nộp',locked:'Bị khóa',ready:'Đã mở lại',closed:'Đã đóng',submitted:'Đã nộp'})[s]||s;
+function haliExamActive(){return current==='quiz'&&haliIntegrity?.running&&active?.assigned&&!active.preview;}
+function haliConfirmSubmit(message){haliConfirming=true;try{return confirm(message)}finally{haliConfirming=false;}}
+function haliBackPage(){return guestInbox.cid===haliIntegrity?.cid?'classInbox':'library';}
+function haliLocked(){
+ const i=haliIntegrity;
+ app.innerHTML='<div class="panel intro"><span class="tag">Bài làm không thể tiếp tục</span><h1>🔒 Bài đã bị khóa</h1><p>'+esc(haliReasonLabel(i?.reason))+'. Giáo viên sẽ kiểm tra và có thể mở lại. Bài chưa được chấm điểm.</p><p id="haliLockStatus" class="muted">'+(i?.saving?'Đang ghi nhận…':'Quyền mở lại thuộc về giáo viên.')+'</p><button class="btn light" data-page="'+haliBackPage()+'">Về bài được giao</button></div>';
+}
+function haliCloseAttempt(reason){
+ const i=haliIntegrity;if(!i?.running)return;i.running=false;i.reason=reason;
+ api.updateDoc(haliAttemptRef(i.cid,i.aid,i.uid),{status:'closed',reason,runId:i.runId,flaggedAt:api.serverTimestamp()}).catch(e=>console.warn('Không ghi được trạng thái đóng bài',e));
+}
+async function haliFlag(reason){
+ const i=haliIntegrity;if(!i?.running)return;
+ i.running=false;i.reason=reason;i.saving=true;draft=null;route('haliLocked');
+ try{
+  const batch=api.writeBatch(db);
+  batch.update(haliAttemptRef(i.cid,i.aid,i.uid),{status:'locked',reason,runId:i.runId,flaggedAt:api.serverTimestamp()});
+  batch.set(api.doc(haliViolationCollection(i.cid,i.aid)),{studentUid:i.uid,runId:i.runId,name:i.name,className:i.className,reason,flaggedAt:api.serverTimestamp()});
+  await batch.commit();i.saving=false;
+  if(current==='haliLocked'&&haliIntegrity===i)app.querySelector('#haliLockStatus').textContent='Đã ghi nhận để giáo viên xem xét.';
+ }catch(e){i.saving=false;console.error(e);if(current==='haliLocked'&&haliIntegrity===i)app.querySelector('#haliLockStatus').textContent='Chưa gửi được báo cáo. Hệ thống giữ trạng thái đã bắt đầu; hãy liên hệ giáo viên.';}
+}
+const haliIntegrityIntroBase=intro;
+intro=function(){
+ haliIntegrityIntroBase();const w=active,form=app.querySelector('#begin');
+ if(!form||!w?.assigned||w.preview)return;
+ const oldSubmit=form.onsubmit,btn=form.querySelector('button[type=submit]'),nameField=form.querySelector('[name=name]');
+ if(w.haliPreviousName){nameField.value=w.haliPreviousName;nameField.readOnly=true;}
+ form.insertAdjacentHTML('afterbegin','<div class="notice integrity-notice"><strong>Quy định bài làm</strong><p>Không sao chép, dán, chuyển tab, đóng trang hoặc rời ứng dụng. Khi phát hiện rời bài, hệ thống khóa bài và ghi nhận để giáo viên kiểm tra. Không tải lại trang trong khi làm bài.</p></div>');
+ form.onsubmit=async e=>{
+  e.preventDefault();if(haliStarting||btn.disabled||current!=='intro'||active!==w)return;
+  const name=String(nameField.value||'').trim(),className=w.className,uid=auth.currentUser?.uid;
+  if(!name||!className||!uid||!auth.currentUser?.isAnonymous)return toast('Vui lòng điền họ tên và mở đúng link lớp.');
+  if(deadlineExpired(w)){closeExpiredTask();return;}
+  const runId=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  const ref=haliAttemptRef(w.cid,w.id,uid),body={name,className,title:w.title,ownerUid:uid,runId,status:'inProgress',beganAt:api.serverTimestamp(),reason:'',flaggedAt:null};
+  haliStarting=true;haliLeftWhileStarting=false;btn.disabled=true;const label=btn.textContent;btn.textContent='Đang mở bài…';
+  try{
+   await api.runTransaction(db,async tx=>{
+    const assigned=await tx.get(assignmentRef(w.cid,w.id)),prior=await tx.get(ref),result=await tx.get(resultRef(w.cid,w.id,uid));
+    if(!assigned.exists()||!assigned.data().active||deadlineExpired(assigned.data()))throw Error('Bài không còn mở.');
+    if(result.exists())throw Error('Bài đã nộp.');
+    if(prior.exists()&&(prior.data().status!=='ready'||prior.data().name!==name))throw Error('Bài đang khóa hoặc đã bắt đầu.');
+    if(auth.currentUser?.uid!==uid)throw Error('Phiên đăng nhập thay đổi.');
+    tx.set(ref,body);
+   });
+   haliIntegrity={cid:w.cid,aid:w.id,uid,runId,name,className,title:w.title,running:true,reason:''};
+   if(current!=='intro'||active!==w||!form.isConnected||auth.currentUser?.uid!==uid||document.hidden||haliLeftWhileStarting){await haliFlag('interrupted');return;}
+   // Keep the original renderer and existing draft/answer model.
+   oldSubmit.call(form,{preventDefault(){},target:form});
+  }catch(err){console.error(err);if(current==='intro'&&active===w){toast('Không thể bắt đầu. Kiểm tra kết nối, hạn nộp hoặc hỏi giáo viên mở lại.');}}
+  finally{haliStarting=false;if(form.isConnected){btn.disabled=false;btn.textContent=label;}}
+ };
+};
+const haliIntegrityQuizBase=quiz;
+quiz=function(){
+ if(active?.assigned&&!active.preview&&!haliIntegrity?.running)return route('haliLocked');
+ haliIntegrityQuizBase();
+ if(haliExamActive()){app.classList.add('exam-protected');app.insertAdjacentHTML('afterbegin','<div class="notice integrity-notice">Đang làm bài được giao: không rời trang, sao chép hoặc dán. Vi phạm sẽ khóa bài.</div>');}
+ else app.classList.remove('exam-protected');
+};
+const haliIntegrityRenderBase=render;
+render=function(){if(current==='haliLocked')return haliLocked();return haliIntegrityRenderBase();};
+pages.haliLocked='Bài bị khóa';
+const haliIntegrityRouteBase=route;
+route=function(page){
+ if(haliStarting&&current==='intro'&&page!=='quiz'&&page!=='haliLocked'&&active?.assigned&&!active.preview){toast('Vui lòng chờ hệ thống mở bài.');return;}
+ if(haliExamActive()&&page!=='quiz'&&page!=='haliLocked'){void haliFlag('navigate');return;}
+ if(page!=='quiz')app.classList.remove('exam-protected');
+ return haliIntegrityRouteBase(page);
+};
+for(const event of ['copy','cut','paste','contextmenu','dragstart','drop','selectstart']){
+ document.addEventListener(event,e=>{if(!haliExamActive())return;e.preventDefault();if(['copy','cut','paste','drop'].includes(event))toast('Không được sao chép hoặc dán trong bài được giao.');},true);
+}
+document.addEventListener('beforeinput',e=>{if(haliExamActive()&&/insertFromPaste|insertFromDrop/.test(e.inputType||''))e.preventDefault();},true);
+document.addEventListener('keydown',e=>{if(haliExamActive()&&(e.ctrlKey||e.metaKey)&&['c','v','x','a'].includes(e.key.toLowerCase())){e.preventDefault();toast('Không được sao chép / dán trong bài được giao.');}},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(haliStarting)haliLeftWhileStarting=true;if(haliExamActive())void haliFlag('hidden');}});
+window.addEventListener('pagehide',()=>{if(haliStarting)haliLeftWhileStarting=true;if(haliExamActive())void haliFlag('pagehide');});
+window.addEventListener('blur',()=>{if(haliExamActive()&&!('ontouchstart' in window)&&!haliConfirming)void haliFlag('blur');});
+window.addEventListener('beforeunload',e=>{if(haliExamActive()){void haliFlag('pagehide');e.preventDefault();e.returnValue='';}});
+/* Teacher-only attempt and retained violation history. */
+const haliIntegrityClassBase=classDetail;
+classDetail=function(){
+ haliIntegrityClassBase();const cid=cloud.classId;if(!canManage(cid))return;
+ app.querySelectorAll('[data-response]').forEach(b=>{
+  const aid=b.dataset.response;if(!aid||b.parentElement.querySelector('[data-hali-attempt]'))return;
+  const t=document.createElement('button');t.type='button';t.className='btn light small';t.dataset.haliAttempt=aid;t.textContent='Phiên làm bài / vi phạm';t.onclick=()=>haliTeacherAttempts(cid,aid);b.parentElement.appendChild(t);
+ });
+};
+async function haliTeacherAttempts(cid,aid){
+ if(!canManage(cid)||cloud.classId!==cid||current!=='classDetail')return;
+ const out=app.querySelector('#assignmentResults'),a=cloud.assignments.find(x=>x.id===aid);if(!out||!a)return;
+ const token=String(Date.now())+Math.random();out.dataset.haliQuery=token;
+ const live=()=>out.isConnected&&current==='classDetail'&&cloud.classId===cid&&out.dataset.haliQuery===token&&canManage(cid);
+ out.innerHTML='<div class="panel">Đang tải trạng thái làm bài…</div>';
+ try{
+  const [attempts,violations]=await Promise.all([api.getDocsFromServer(haliAttemptCollection(cid,aid)),api.getDocsFromServer(haliViolationCollection(cid,aid))]);
+  if(!live())return;
+  const rows=attempts.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'vi'));
+  const logs=violations.docs.map(d=>d.data()).sort((a,b)=>(b.flaggedAt?.seconds||0)-(a.flaggedAt?.seconds||0));
+  const time=v=>v?.toDate?new Date(v.toDate()).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'';
+  out.innerHTML='<div class="panel"><h2>'+esc(a.title)+' — Phiên làm bài</h2><p>'+rows.length+' phiên · '+rows.filter(r=>r.status==='submitted').length+' đã nộp · '+rows.filter(r=>r.status==='locked').length+' đang khóa</p>'+(rows.length?'<div class="table-scroll"><table><thead><tr><th>Học sinh</th><th>Trạng thái</th><th>Lý do / thời gian</th><th>Thao tác</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(haliStatusLabel(r.status))+'</td><td>'+esc(r.reason?haliReasonLabel(r.reason):'')+' '+esc(time(r.flaggedAt))+'</td><td>'+(['locked','inProgress','closed'].includes(r.status)?'<button class="btn light small" data-hali-reopen="'+esc(r.id)+'">Mở lại</button>':'')+'</td></tr>').join('')+'</tbody></table></div>':'<p>Chưa có phiên làm bài theo quy tắc mới.</p>')+'<h3>Lịch sử rời bài</h3>'+(logs.length?'<div class="table-scroll"><table><thead><tr><th>Học sinh</th><th>Lý do</th><th>Thời gian</th></tr></thead><tbody>'+logs.map(l=>'<tr><td>'+esc(l.name)+'</td><td>'+esc(haliReasonLabel(l.reason))+'</td><td>'+esc(time(l.flaggedAt))+'</td></tr>').join('')+'</tbody></table></div>':'<p>Chưa ghi nhận vi phạm.</p>')+'</div>';
+  out.querySelectorAll('[data-hali-reopen]').forEach(b=>b.onclick=async()=>{
+   if(!live()||!confirm('Mở lại để học sinh làm bài từ đầu? Hạn nộp và quyền lớp vẫn áp dụng.'))return;
+   b.disabled=true;try{await api.updateDoc(haliAttemptRef(cid,aid,b.dataset.haliReopen),{status:'ready',unlockedAt:api.serverTimestamp()});if(live()){toast('Đã mở lại bài.');await haliTeacherAttempts(cid,aid);}}catch(e){showError(e);b.disabled=false;}
+  });
+ }catch(e){console.error(e);if(live())out.textContent='Không tải được phiên làm bài. Kiểm tra quyền lớp và kết nối.';}
+}
 </script>
 </body></html>
 
