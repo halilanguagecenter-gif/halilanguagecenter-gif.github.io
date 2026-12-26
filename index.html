@@ -72,6 +72,8 @@
 
 
 .roster-stt{text-align:center;min-width:48px;font-variant-numeric:tabular-nums}.roster-summary{margin-bottom:16px;flex-wrap:wrap}.roster-summary h3{margin:0}
+
+.cam-folder-card.g69-locked{border-style:dashed;opacity:.82}.cam-folder-card.g69-locked .cam-folder-copy small{font-weight:700;color:#805300}
 </style><style>.opw-hear{background:#eff6ff;border:1px solid #c9def6;border-radius:14px;padding:13px 16px;margin:0 0 15px;display:grid;gap:8px}.opw-hear strong{font-size:15px}.opw-hear audio{width:100%;max-width:630px}.test-art img[data-opw-art]:not([src]){min-height:100px}.test-art img[data-opw-art]{object-fit:contain}</style>
 <style>
 .opw-direct-wrap{width:100%;max-width:790px;margin:0 auto}
@@ -1496,6 +1498,8 @@ function camFolderCard(key,label,desc,mark,tint,accent){
 function camLevelCard(id){
  const c=cats.find(c=>c.id===id);if(!c)return '';
  const count=worksheets.filter(w=>w.cat===id).length;
+ const locked=isSupplemental(id)&&!window.haliCanOpenSupplement?.(id);
+ if(locked)return camFolderCard(id,c.name,'🔒 Chưa được cấp quyền',c.symbol,c.tint,c.accent).replace('class="cam-folder-card"','class="cam-folder-card g69-locked"').replace('aria-hidden="true">→','aria-hidden="true">🔒');
  return camFolderCard(id,camLevelLabels[id]||c.name,id==='fce'&&!count?'Chưa có học liệu':c.desc,c.symbol,c.tint,c.accent);
 }
 function schoolsRootCard(){return '<button type="button" class="cam-root-card" data-cam-nav="schools"><span aria-hidden="true" class="cam-cover schools-cover">A2–B2</span><span class="cam-root-copy"><strong>English for Schools</strong><small>KET · PET · FCE</small><span class="cam-open">Mở thư mục →</span></span></button>'}
@@ -1550,6 +1554,7 @@ gradeTabs=function(){
  return tabs;
 };
 library=function(){
+ if(isSupplemental(selectedCourse)&&!window.haliCanOpenSupplement?.(selectedCourse))selectedCourse='extra';
  camOldLibrary();
  const h=app.querySelector('.library-searchbar h2'),p=app.querySelector('.library-searchbar p'),input=app.querySelector('#search');
  if(h&&schoolInLibrary()){
@@ -1571,7 +1576,16 @@ library=function(){
   if(input)input.placeholder='Tìm chương trình, cấp độ...';
  }
 };
-function camNavigate(key){
+function camNavigate(key,checked=false){
+ if(isSupplemental(key)&&isStaff()&&!isAdmin()&&!checked){
+  const screen=current;
+  refreshStaff().then(()=>{if(current===screen)camNavigate(key,true)}).catch(showError);return;
+ }
+ if(isSupplemental(key)&&!window.haliCanOpenSupplement?.(key)){
+  if(isStaff()){toast('Lớp này đang khóa. Giáo viên chỉ được mở lớp do quản trị viên phân công.');if(current==='library')route('library');}
+  else if(window.haliCodeMember?.())toast('Lớp này không thuộc tài khoản học sinh của em.');
+  else {toast('Tài liệu lớp 6–9 đã khóa. Vui lòng đăng nhập bằng mã riêng.');route('haliStudentLogin');}return;
+ }
  query='';
  if(key==='home'){selectedCourse='all';camFolder='';}
  else if(key==='parent'){selectedCourse='cambridge';camFolder='';}
@@ -2039,15 +2053,16 @@ const remapMedia=v=>typeof v==='string'&&/^g[6-9]\/audio\/[A-Za-z0-9._-]+\.mp3$/
 function mediaRows(w){return {...w,stations:(w.stations||[]).map(s=>({...s,audio:remapMedia(s.audio)}))};}
 function cleanGrade(cat){worksheets=worksheets.filter(w=>w.cat!==cat);cache.delete(cat);for(const k of ['THEORY','WORDFORM','MANUAL','TITLES'])delete window['G'+gradeNum(cat)+'_'+k];}
 function cleanAll(){for(let n=6;n<=9;n++)cleanGrade('grade'+n);}
+window.haliClearGrade69=cleanAll;
 const beforeCheckRole=checkRole;checkRole=async function(u){const wasGrade=H.gradeOK(courseId||'')&&['category','flashcards'].includes(current);cleanAll();const r=await beforeCheckRole(u);if(wasGrade)route('library');return r};
 const previousLogout=logout;logout=async function(){cleanAll();return previousLogout()};
 async function authorize(cat,task){
- if(!H.gradeOK(cat)||!cloud.ready||!auth.currentUser)throw Error('Hãy mở link lớp hoặc đăng nhập giáo viên.');
+ if(!H.gradeOK(cat)||!cloud.ready||!auth.currentUser)throw Error('Hãy đăng nhập bằng mã học sinh hoặc tài khoản giáo viên được phân công.');
  if(isAdmin())return;
  let cid;
  if(isStaff())cid=cloud.classes.find(c=>c.active&&!c.archived&&c.program===gradeLabel(cat)&&canManage(c.id))?.id;
- else if(auth.currentUser.isAnonymous&&!task&&(window.haliCodeClass?.()||(guestInbox.cid&&guestInbox.token)))cid=window.haliCodeClass?.()||guestInbox.cid;
- if(!cid)throw Error(task?'Bài tập chỉ mở theo link giáo viên giao.':'Chỉ được mở học liệu thuộc lớp của em.');
+ else if(auth.currentUser.isAnonymous&&!task){const p=window.haliCodeMember?.();if(p?.cat===cat)cid=p.classId;}
+ if(!cid)throw Error(task?'Bài tập chỉ mở theo link giáo viên giao.':'Chỉ được mở học liệu thuộc lớp có mã truy cập hợp lệ.');
  const ref=gradeSession(cat),old=await api.getDocFromServer(ref);
  if(!old.exists()||old.data().classId!==cid)await api.setDoc(ref,{classId:cid});
  // Server check each entry, even when data is already in memory.
@@ -2073,6 +2088,7 @@ async function ensure(cat,task=false){
  return data;
 }
 window.haliEnsureGrade69=ensure;
+let g69Checking=false;setInterval(async()=>{if(!isStaff()||isAdmin()||g69Checking||document.hidden||!['category','flashcards','intro','quiz'].includes(current)||!H.gradeOK(courseId||''))return;const cat=courseId,screen=current,uid=auth.currentUser?.uid;g69Checking=true;try{await authorize(cat,selectedMode==='unit'||screen==='intro'||screen==='quiz')}catch(e){if(e?.code==='permission-denied'||e?.message?.includes('Chỉ được mở')||e?.message?.includes('Bài tập chỉ mở')){cleanGrade(cat);if(auth.currentUser?.uid===uid&&courseId===cat&&current===screen){stopOpwAudio();selectedCourse='extra';route('library');toast('Quyền mở học liệu đã thay đổi. Vui lòng liên hệ quản trị viên.')}}}finally{g69Checking=false}},45000);
 const oldModes=modesFor,oldTitle=modeTitle,oldCount=modeCount;
 modesFor=function(c){const rows=oldModes(c);return c.id==='grade9'?[...rows,{id:'grammarTopics',label:'25 chuyên đề ngữ pháp',hint:'Lý thuyết và Worksheet',tint:'#e4efff',accent:'#214c87'}]:rows};
 modeTitle=function(c,m){return c.id==='grade9'&&m==='grammarTopics'?'25 chuyên đề ngữ pháp':oldTitle(c,m)};
@@ -2112,9 +2128,9 @@ function renderCatalog(c,mode,v=null,unit=''){
 supplementalCatalog=function(c,mode='unit',v=null,u=''){
  const requestedCat=c.id,requestedMode=mode;app.innerHTML=head(c,mode)+'<div class="notice">Đang kiểm tra quyền và tải học liệu…</div>';
  if(mode==='unit'&&!isStaff()){renderCatalog(c,mode);return}
- ensure(c.id,mode==='unit').then(()=>{if(current==='category'&&courseId===requestedCat&&selectedMode===requestedMode)renderCatalog(c,mode,v,u)}).catch(e=>{if(current==='category'&&courseId===requestedCat&&selectedMode===requestedMode)app.innerHTML=head(c,mode)+'<div class="notice">Không mở được học liệu. Hãy đăng nhập giáo viên được phân công hoặc mở link cố định của lớp em. </div><button class="btn light" data-page="library">Về thư viện</button>'});
+ ensure(c.id,mode==='unit').then(()=>{if(current==='category'&&courseId===requestedCat&&selectedMode===requestedMode)renderCatalog(c,mode,v,u)}).catch(e=>{if(current==='category'&&courseId===requestedCat&&selectedMode===requestedMode)app.innerHTML=head(c,mode)+'<div class="notice">Không mở được học liệu. Hãy đăng nhập giáo viên được phân công hoặc dùng mã học sinh của đúng lớp. </div><button class="btn light" data-page="library">Về thư viện</button>'});
 };
-const oldInbox=haliClassInbox;haliClassInbox=async function(){await oldInbox();if(current!=='classInbox'||!guestInbox.token)return;const t=app.querySelector('.page-heading');if(!t||app.querySelector('#g69Study'))return;const b=document.createElement('button');b.id='g69Study';b.className='btn light';b.textContent='Tự học từ vựng và ngữ pháp';b.onclick=()=>{selectedCourse='extra';query='';route('library')};t.after(b)};
+// Shared links still open assigned worksheets, but never unlock supplementary resources.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(!b)return;const w=worksheets.find(x=>x.id===b.dataset.start);if(!w||!H.gradeOK(w.cat))return;e.stopImmediatePropagation();e.preventDefault();if(!isStaff())return toast('Bài tập chỉ mở theo link giáo viên giao.');ensure(w.cat,true).then(()=>{if(!isStaff())return;const item=worksheets.find(x=>x.id===w.id);if(!item)return;active={...item,preview:true};courseId=item.cat;selectedMode='unit';route('intro')}).catch(showError)},true);
 function loadMedia(path){if(!/^(grade[6-9]-native|g[7-9]-assets-\d{2})\.js$/.test(path))return Promise.resolve();if(!mediaLoads.has(path)){const job=new Promise((resolve,reject)=>{const x=document.createElement('script');x.src=sourceRoot+path;x.onload=resolve;x.onerror=()=>{x.remove();reject(Error('Không tải được tài sản'))};document.head.append(x)});mediaLoads.set(path,job);job.catch(()=>mediaLoads.delete(path))}return mediaLoads.get(path)}
 async function gradeAsset(w,f){const n=gradeNum(w.cat),i=unitNo(w,n),key=String(f.word).toLowerCase();await Promise.all([loadMedia('grade'+n+'-native.js').catch(()=>{}),...(n>6&&i?[loadMedia('g'+n+'-assets-'+String(i).padStart(2,'0')+'.js').catch(()=>{})]:[])]);let old={};try{old=await asGetAsset(window.AS_FLASH_INDEX?.[f.word]?f.word:key)}catch(_){}const local=window['G'+n+'_ASSETS']?.[i]?.[key]||{};return {pic:local.pic||old.pic,audio:window['G'+n+'_NATIVE']?.[key]||local.audio||old.audio}}
@@ -2199,6 +2215,7 @@ window.haliCodeClass=()=>window.haliCodeMember()?.classId||'';
 window.haliCodeId=(cid,uid)=>{const m=window.haliCodeMember();return m&&m.classId===cid?m.studentId:uid};
 window.haliCodeName=cid=>{const m=window.haliCodeMember();return m&&m.classId===cid?m.name:''};
 function clearMember(){
+ if(member)window.haliClearGrade69?.();
  member=null;memberChecked=0;memberEpoch++;if(codeInboxUnsub){codeInboxUnsub();codeInboxUnsub=null;}
 }
 async function verify(force=false){
@@ -2253,14 +2270,19 @@ function studentAccount(){
 const oldRender=render;render=function(){if(current==='haliStudentLogin')return studentLogin();if(current==='haliStudentAccount')return studentAccount();return oldRender()};
 const originalLibrary=library;library=function(){originalLibrary();const p=window.haliCodeMember(),box=document.createElement('div');box.className='notice';box.style.margin='16px 0';box.innerHTML=p?'Xin chào '+esc(p.name)+' · '+esc(p.className)+'. <button class="btn yellow small" data-page="classInbox">Bài tập được giao</button>':isStaff()?'Giáo viên quản lý các lớp được phân công.':'Học sinh dùng mã riêng để truy cập đúng lớp. <button class="btn yellow small" data-page="haliStudentLogin">Đăng nhập học sinh</button>';const hero=app.querySelector('.hero')||app.firstElementChild;if(hero)hero.after(box);};
 const allowsStudy=(cat,mode)=>mode==='vocab'||(mode==='grammar'&&cat!=='prestarters')||(cat==='grade9'&&mode==='grammarTopics');
+function canSupplementalFolder(cat){
+ if(!isSupplemental(cat))return true;
+ if(isAdmin())return true;
+ if(isStaff())return cloud.classes.some(c=>c.active&&!c.archived&&c.program===cats.find(x=>x.id===cat)?.name&&canManage(c.id));
+ return window.haliCodeMember()?.cat===cat;
+}
+window.haliCanOpenSupplement=canSupplementalFolder;
 function canOpen(cat,mode){
  if(!cat)return true;
+ if(isSupplemental(cat))return canSupplementalFolder(cat)&&(isStaff()||allowsStudy(cat,mode));
  if(isStaff())return isAdmin()||cloud.classes.some(c=>c.active&&c.program===cats.find(x=>x.id===cat)?.name);
  const p=window.haliCodeMember();
- if(p)return p.cat===cat&&allowsStudy(cat,mode);
- // Transitional fixed links keep existing supplementary study; all new code
- // sessions are class-scoped. The server enforces required-code classes.
- return !!(isSupplemental(cat)&&guestInbox.cid&&guestInbox.token&&allowsStudy(cat,mode));
+ return !!p&&p.cat===cat&&allowsStudy(cat,mode);
 }
 window.haliCanOpenCode=canOpen;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-course-mode],[data-flash],[data-start]');if(!b)return;const cm=b.dataset.courseMode?.split('|');const w=b.dataset.flash||b.dataset.start?worksheets.find(x=>x.id===(b.dataset.flash||b.dataset.start)):null;const cat=cm?.[0]||w?.cat,mode=cm?.[1]||(b.dataset.flash?'vocab':w?.section||'unit');
