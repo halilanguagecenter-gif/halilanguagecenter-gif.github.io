@@ -544,7 +544,7 @@ async function submit(){if(!draft.checked.every(Boolean))return;const r={attempt
 if(active.assigned){const b=document.querySelector('#submit');b.disabled=true;try{if(active.preview){lastResult={...r,preview:true};route('success')}else await submitAssigned(r);}catch(e){showError(e);b.disabled=false;}return;}
 if(results.some(r=>r.attempt===draft.attempt))return toast('Bài này đã nộp.');results.push(r);if(!save('results',results)){results.pop();return toast('Trình duyệt không cho phép lưu dữ liệu.')}let all=load('drafts',{});delete all[draft.attempt];save('drafts',all);lastResult=r;route('success')}
 const pct=r=>Math.round(r.score/r.total*100),grade=r=>(r.score/r.total*10).toFixed(1);
-function success(){const r=lastResult;app.innerHTML='<div class="panel success"><div class="success-icon">✓</div><h1>Em đã hoàn thành bài!</h1><p class="muted">'+esc(r.title)+'</p><div class="big-score">'+grade(r)+'/10</div><p>'+r.score+'/'+r.total+' câu đúng · '+pct(r)+'% · '+r.minutes+' phút</p><div class="space"></div><div class="notice">'+(r.assigned?'Kết quả đã được gửi tới giáo viên của lớp.':r.preview?'Kết quả xem thử, không lưu vào lớp.':'Kết quả luyện tập tự do chỉ được lưu trên thiết bị này.')+'</div><div class="actions" style="justify-content:center"><button class="btn yellow" data-page="library">Về thư viện</button></div></div>'}
+function success(){const r=lastResult;app.innerHTML='<div class="panel success"><div class="success-icon">✓</div><h1>Em đã hoàn thành bài!</h1><p class="muted">'+esc(r.title)+'</p><div class="big-score">'+grade(r)+'/10</div><p>'+r.score+'/'+r.total+' điểm · '+pct(r)+'% · '+r.minutes+' phút</p><div class="space"></div><div class="notice">'+(r.assigned?'Kết quả đã được gửi tới giáo viên của lớp.':r.preview?'Kết quả xem thử, không lưu vào lớp.':'Kết quả luyện tập tự do chỉ được lưu trên thiết bị này.')+'</div><div class="actions" style="justify-content:center"><button class="btn yellow" data-page="library">Về thư viện</button></div></div>'}
 /* Visible only for local practice; private class results remain behind staff authentication. */
 let resultQuery='',resultClassFilter='all',resultOrder='new',useExamples=false,reportView='overview',selectedReportStudent='all';
 const exampleResults=mainIds.slice(1,4).map((cat,i)=>{const w=worksheets.find(w=>w.cat===cat&&w.section==='unit');const detail=w.stations.flatMap(st=>st.questions).map((q,j)=>({question:q.q,answer:j===i?'(sai)':q.a,expected:q.a,correct:j!==i}));return {name:'Học sinh mẫu '+String.fromCharCode(65+i),className:cats.find(c=>c.id===cat).name+' mẫu',title:w.title,total:detail.length,score:detail.filter(q=>q.correct).length,date:'2026-12-0'+(i+1)+'T08:00:00Z',minutes:3+i,sample:true,detail}});
@@ -1749,7 +1749,7 @@ const as3SuccessOld=success;success=function(){as3SuccessOld();const r=lastResul
 const AS4_HASH='4401a9aaa348c3b95287bc7c37e096628ec148daf752f1c511aadcd64abdae7b';
 const as4Digest=async buf=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf))).map(x=>x.toString(16).padStart(2,'0')).join('');
 const as4RowsValid=rows=>Array.isArray(rows)&&rows.length===62&&new Set(rows.map(w=>w.id)).size===62&&rows.filter(isUnitTest).length===12&&rows.every(w=>w.cat==='grade5'&&/^as4-/.test(w.id)&&w.book==='Academy Stars 4'&&w.stations?.[0]?.as4&&numQ(w)>0&&new TextEncoder().encode(JSON.stringify(w)).length<650000);
-const as4Dest=()=>api.collection(db,'academyStars3');
+const as4Dest=()=>api.collection(db,'academyStars4');
 function as4Set(rows){worksheets=worksheets.filter(w=>!w.id.startsWith('as4-')).concat(rows.map(w=>({...w,cat:'flyers'})));}
 async function as4Load(){if(!isStaff())return;try{const snap=await api.getDocsFromServer(as4Dest());const raw=snap.docs.filter(d=>/^part-\d+$/.test(d.id)).map(d=>d.data()).sort((a,b)=>a.index-b.index).map(r=>r.payload).join('');if(!raw)return;if(await as4Digest(new TextEncoder().encode(raw))!==AS4_HASH)throw Error('Chưa đủ Academy Stars 4');const rows=JSON.parse(raw).worksheets;if(!as4RowsValid(rows))throw Error('Gói không hợp lệ');if(isStaff())as4Set(rows);}catch(e){console.warn('Academy Stars 4 chưa đồng bộ',e);}}
 const as4RefreshOld=refreshStaff;refreshStaff=async function(){await as4RefreshOld();await as4Load();};
@@ -1782,7 +1782,7 @@ function as4ImportPanel(){
  const raw=new TextDecoder().decode(buf),rows=JSON.parse(raw).worksheets;if(!as4RowsValid(rows))throw Error('Dữ liệu không hợp lệ.');
  const before=await api.getDocsFromServer(as4Dest()),chunks=[];for(let i=0;i<raw.length;){let end=Math.min(i+100000,raw.length);if(end<raw.length&&/[\uD800-\uDBFF]/.test(raw[end-1]))end--;chunks.push(raw.slice(i,end));i=end;}
  const existing=new Set();for(const d of before.docs.filter(d=>/^part-\d+$/.test(d.id))){const n=Number(d.id.slice(5)),r=d.data();if(r.index!==n||r.payload!==chunks[n])throw Error('Có dữ liệu khác, không ghi đè.');existing.add(n);}
- let count=existing.size;for(let i=0;i<chunks.length;i+=10){if(!isAdmin())throw Error('Không còn quyền quản trị');const batch=api.writeBatch(db);let added=0;for(let j=i;j<Math.min(i+10,chunks.length);j++)if(!existing.has(j)){batch.set(api.doc(db,'academyStars3','part-'+String(j).padStart(4,'0')),{index:j,payload:chunks[j]});added++;}if(added)await batch.commit();count+=added;status.textContent='Đã lưu '+count+'/'+chunks.length+' phần…';}
+ let count=existing.size;for(let i=0;i<chunks.length;i+=10){if(!isAdmin())throw Error('Không còn quyền quản trị');const batch=api.writeBatch(db);let added=0;for(let j=i;j<Math.min(i+10,chunks.length);j++)if(!existing.has(j)){batch.set(api.doc(db,'academyStars4','part-'+String(j).padStart(4,'0')),{index:j,payload:chunks[j]});added++;}if(added)await batch.commit();count+=added;status.textContent='Đã lưu '+count+'/'+chunks.length+' phần…';}
  const after=await api.getDocsFromServer(as4Dest()),raw2=after.docs.filter(d=>/^part-\d+$/.test(d.id)).map(d=>d.data()).sort((a,b)=>a.index-b.index).map(r=>r.payload).join('');
  if(await as4Digest(new TextEncoder().encode(raw2))!==AS4_HASH)throw Error('Chưa đủ dữ liệu; hãy đồng bộ lại.');
  as4Set(rows);status.textContent='Đã đồng bộ và kiểm tra đủ 62 bài. Mở Flyers để xem.';toast('Đã đồng bộ Academy Stars 4.');
@@ -1790,6 +1790,13 @@ function as4ImportPanel(){
 }
 const as4AccountOld=account;account=function(){as4AccountOld();if(isAdmin())as4ImportPanel();};
 const as4SuccessOld=success;success=function(){as4SuccessOld();const r=lastResult;if(!r?.title?.startsWith('Academy Stars 4')||!r.detail?.length)return;app.insertAdjacentHTML('beforeend','<section class="panel"><h2>Chi tiết đáp án</h2>'+r.detail.map(q=>'<div class="test-question '+(q.correct?'correct':'wrong')+'"><strong>'+esc(q.question)+'</strong><span>'+(q.correct?'✓ Đúng':'✗ Sai')+'</span><span>Em trả lời: '+esc(q.answer)+'</span><span>Đáp án: '+esc(q.expected)+'</span></div>').join('')+'</section>');};
+
+/* Consistent answer review for all submitted worksheets, including older unit tests. */
+const submissionReviewBase=success;
+success=function(){submissionReviewBase();const r=lastResult;if(!Array.isArray(r?.detail)||!r.detail.length||/^Academy Stars [234]/.test(r.title||''))return;
+ const rows=r.detail,correct=rows.filter(q=>q.correct).length;
+ app.insertAdjacentHTML('beforeend','<section class="panel"><h2>Chi tiết đáp án</h2><p>'+correct+' câu đúng · '+(rows.length-correct)+' câu sai</p>'+rows.map(q=>'<div class="test-question '+(q.correct?'correct':'wrong')+'"><strong>'+esc(q.question)+'</strong><span>'+(q.correct?'✓ Đúng':'✗ Sai')+'</span><span>Em trả lời: '+esc(q.answer)+'</span><span>Đáp án: '+esc(q.expected)+'</span></div>').join('')+'</section>');
+};
 </script>
 </body></html>
 
