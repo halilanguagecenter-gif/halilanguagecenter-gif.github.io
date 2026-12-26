@@ -1,0 +1,116 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HALI · Đồng bộ học liệu riêng</title><style>body{font:16px system-ui;max-width:760px;margin:40px auto;padding:20px;color:#15375a;background:#fff9e7}button,input{margin:12px;padding:10px}button:disabled{opacity:.5}section{background:white;padding:24px;border-radius:12px;margin-top:16px}</style><h1>HALI · Nhập chương trình lớp 6–9</h1><p>Quản trị viên mới được nhập; không ghi đè, không thay đổi tài khoản, lớp học, danh sách học sinh, bài nộp hoặc điểm.</p><button id="login">Đăng nhập Google</button><p id="authStatus" role="status">Đang kiểm tra quyền…</p><div id="app"></div><script>/* Shared curriculum parser: only the named grade and the two curriculum scopes. */
+(function(root){
+  "use strict";
+  const gradeOK=cat=>/^grade[6-9]$/.test(cat);
+  const rowID=/^(\d+|v2-\d+|g9topic-\d{2}-\d+)$/;
+  const hashes={grade6:'276fc3f452db29d3ced80a832d5331c95dd657fdcc9273001b9a3f6b27b390d6',grade7:'3c30b801dc177080e2cef69aa121fb91713487199240744055a8ca4ea54f9301',grade8:'b593ebdce0276727270846a0d75b3288cffe0db625f58cb32aa8b85d808e5658'};
+  function grouped(cat,kind,rows){
+    if(!gradeOK(cat)||!['learning','tasks'].includes(kind)||!Array.isArray(rows)||!rows.length)throw Error('Gói học liệu không hợp lệ');
+    const seen=new Set(),groups=new Map();
+    for(const row of rows){
+      if(!row||!rowID.test(row.id)||seen.has(row.id)||!Number.isInteger(row.index)||row.index<0||typeof row.payload!=='string'||!row.payload.length||row.payload.length>100000)throw Error('Phần dữ liệu không đúng định dạng');
+      seen.add(row.id);
+      const p=row.id.match(/^g9topic-(\d{2})-/),key=p?'topic-'+Number(p[1]):row.id.startsWith('v2-')?'v2':'base';
+      if((p&&(cat!=='grade9'||Number(p[1])<1||Number(p[1])>25))||(key==='v2'&&(kind!=='tasks'||cat==='grade9')))throw Error('Phần dữ liệu ngoài phạm vi');
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(row);
+    }
+    if(!groups.has('base'))throw Error('Thiếu chương trình gốc');
+    for(const [key,rs] of groups){rs.sort((a,b)=>a.index-b.index);if(rs.some((r,i)=>r.index!==i))throw Error('Thiếu/trùng phần '+key);}
+    return groups;
+  }
+  async function parse(cat,kind,rows){
+    const groups=grouped(cat,kind,rows), worksheets=[], globals={},topics={};
+    const n=Number(cat.slice(5));
+    function take(data,version){
+      if(!data||!Array.isArray(data.worksheets)||data.worksheets.some(w=>!w||w.cat!==cat||typeof w.id!=='string'))throw Error('Có bài tập ngoài chương trình');
+      for(const raw of data.worksheets){
+        const w=version===2?{...raw,id:raw.id.startsWith('v2-')?raw.id:'v2-'+raw.id,version:2,section:'unit'}:raw;
+        if(worksheets.some(x=>x.id===w.id))throw Error('Trùng bài '+w.id);
+        worksheets.push(w);
+      }
+      const keys=kind==='learning'?['THEORY','WORDFORM','TITLES']:['MANUAL'];
+      for(const suffix of keys){
+        const key='G'+n+'_'+suffix;
+        if(data.globals?.[key]!==undefined){
+          const val=data.globals[key];
+          if(version===2){if(!Array.isArray(val))throw Error('Luyện tập không hợp lệ');globals[key]=[...(globals[key]||[]),...val.map(w=>({...w,id:String(w.id).startsWith('v2-')?w.id:'v2-'+w.id,version:2}))]}
+          else globals[key]=val;
+        }
+      }
+    }
+    for(const [key,rs] of groups){
+      const raw=rs.map(x=>x.payload).join(''),data=JSON.parse(raw);
+      if(key==='base'){take(data,1);continue}
+      if(key==='v2'){
+        const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),x=>x.toString(16).padStart(2,'0')).join('');
+        if(digest!==hashes[cat])throw Error('Phiên bản 2 không khớp bản đã xác nhận');
+        take(data,2);continue
+      }
+      const topic=Number(key.slice(6));if(data.topic!==topic)throw Error('Chuyên đề không khớp');
+      if(kind==='learning'){if(!Array.isArray(data.theory))throw Error('Thiếu lý thuyết');topics[topic]={theory:data.theory,practice:data.practice||[],review:data.review||[]};}
+      else {if(!Array.isArray(data.worksheets)||data.worksheets.some(w=>w.cat!==cat||w.section!=='topicworksheet'||w.g9Topic!==topic||!String(w.id).startsWith('g9topic-')))throw Error('Bài chuyên đề không hợp lệ');take({worksheets:data.worksheets},1);topics[topic]={review:data.review||[]};}
+    }
+    return {worksheets,globals,topics,groups:[...groups.keys()]};
+  }
+  root.HALIGrade69={parse,grouped,gradeOK};
+})(typeof window==='undefined'?globalThis:window);</script><script type="module">
+import * as F from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';import * as A from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';import * as D from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+const api={...D,...A,...F},firebase=F.initializeApp({apiKey:"AIzaSyCnGyvb7PmBNAkJr_FLLjFcF8PHrwtka-0",authDomain:"hali-online-learning.firebaseapp.com",projectId:"hali-online-learning",storageBucket:"hali-online-learning.firebasestorage.app",messagingSenderId:"1063613625479",appId:"1:1063613625479:web:b86a9018b36e21611a3422"}),auth=A.getAuth(firebase),db=D.getFirestore(firebase),app=document.querySelector('#app'),status=document.querySelector('#authStatus'),login=document.querySelector('#login');let owner=null;const isAdmin=()=>!!owner&&auth.currentUser?.uid===owner;
+/* Importer for the HALI administrator. Does not read or write any class,
+ * student, teacher, result or assignment collection. Exact source IDs retained.
+ */
+(function(){
+ const H=window.HALIGrade69;
+ function curr(cat,kind){return api.collection(db,'supplementalCurriculum',cat,kind)}
+ const sourceID=row=>row.id;
+ async function validated(data){
+   if(data?.format!=='nm-to-hali-grade-v1'||!H.gradeOK(data.cat)||!data.bundles||Object.keys(data.bundles).sort().join(',')!=='learning,tasks')throw Error('Sai gói dữ liệu xuất từ NgocMinh English');
+   const parsed={};for(const kind of ['learning','tasks'])parsed[kind]=await H.parse(data.cat,kind,data.bundles[kind]);
+   return parsed;
+ }
+ async function importGrade(data,status){
+   if(!isAdmin())throw Error('Chỉ quản trị viên HALI');
+   const owner=auth.currentUser?.uid,parsed=await validated(data),n=Number(data.cat.slice(5));
+   if(!owner)throw Error('Chưa xác thực quản trị');
+   const before={},pending=[],total=data.bundles.learning.length+data.bundles.tasks.length;
+   const authorized=()=>isAdmin()&&auth.currentUser?.uid===owner;
+   for(const kind of ['learning','tasks']){
+     const snap=await api.getDocsFromServer(curr(data.cat,kind));
+     before[kind]=new Map(snap.docs.map(d=>[d.id,d.data()]));
+     const rows=data.bundles[kind],ids=new Set(rows.map(sourceID));
+     if([...before[kind].keys()].some(id=>!ids.has(id)))throw Error('Tìm thấy học liệu khác trong đích; dừng để bảo vệ dữ liệu');
+     for(const row of rows){
+       const old=before[kind].get(row.id);
+       if(old&&(old.index!==row.index||old.payload!==row.payload))throw Error('Dữ liệu đích đã khác nguồn, không ghi đè');
+       if(!old)pending.push({kind,row});
+     }
+   }
+   let done=total-pending.length; status.textContent='Đang nhập lớp '+n+' · '+done+'/'+total+' phần';
+   for(let i=0;i<pending.length;i+=15){
+     if(!authorized())throw Error('Quyền quản trị đã thay đổi');
+     const batch=api.writeBatch(db),part=pending.slice(i,i+15);
+     part.forEach(({kind,row})=>batch.set(api.doc(db,'supplementalCurriculum',data.cat,kind,row.id),{index:row.index,payload:row.payload}));
+     await batch.commit();done+=part.length;status.textContent='Đang nhập lớp '+n+' · '+done+'/'+total+' phần';
+   }
+   for(const kind of ['learning','tasks']){
+     const snap=await api.getDocsFromServer(curr(data.cat,kind)),stored=new Map(snap.docs.map(d=>[d.id,d.data()]));
+     if(stored.size!==data.bundles[kind].length||data.bundles[kind].some(r=>stored.get(r.id)?.index!==r.index||stored.get(r.id)?.payload!==r.payload))throw Error('Chưa xác minh đủ dữ liệu; không báo hoàn tất');
+   }
+   const learn=parsed.learning.worksheets.length,tasks=parsed.tasks.worksheets.length;
+   status.textContent='Đã nhập và xác minh lớp '+n+' · '+learn+' học liệu, '+tasks+' bài tập, '+Object.keys(parsed.learning.topics).length+' chuyên đề.';
+   return parsed;
+ }
+ window.haliGradeImportGrade=importGrade;
+ window.haliGradeImporterPanel=function(){
+    if(!isAdmin()||app.querySelector('#supp69Import'))return;
+    const panel=document.createElement('section');panel.className='panel';panel.id='supp69Import';
+    panel.innerHTML='<h3>Đồng bộ Tài liệu bổ trợ · lớp 6–9</h3><p>Chọn gói JSON riêng được xuất từ NgocMinh English. Không thay đổi dữ liệu lớp, học sinh hoặc điểm. Hệ thống kiểm tra từng phần, không ghi đè.</p><label class="field">Gói dữ liệu lớp 6–9<input type="file" accept=".json,application/json" id="supp69File"></label><div class="space"></div><button id="supp69Go" class="btn yellow" disabled>Đồng bộ học liệu</button><p role="status" id="supp69Status"></p>';
+    app.append(panel);const file=panel.querySelector('#supp69File'),go=panel.querySelector('#supp69Go'),status=panel.querySelector('#supp69Status');let busy=false;
+    file.onchange=()=>{go.disabled=!file.files.length;status.textContent=file.files.length?'Sẵn sàng kiểm tra gói nhập.':''};
+    go.onclick=async()=>{if(busy||!isAdmin()||!file.files.length)return;busy=true;go.disabled=file.disabled=true;try{await importGrade(JSON.parse(await file.files[0].text()),status)}catch(e){status.textContent='Chưa hoàn tất: '+(e.code||e.message)}finally{busy=false;file.disabled=false;go.disabled=!file.files.length}};
+ };
+})();
+login.onclick=async()=>{try{const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await A.signInWithPopup(auth,p)}catch(e){status.textContent='Không đăng nhập được: '+(e.code||e.message)}}
+A.onAuthStateChanged(auth,async u=>{owner=null;app.replaceChildren();login.hidden=false;if(!u||u.isAnonymous||!u.emailVerified||!['halilanguagecenter@gmail.com','ngocminhhp@gmail.com'].includes(u.email)){status.textContent='Cần tài khoản quản trị HALI.';return}try{await D.getDocFromServer(D.doc(db,'adminPortal','status'));owner=u.uid;login.hidden=true;status.textContent='Đã xác nhận quản trị: '+u.email;app.innerHTML='<section><h2>Nhập các gói riêng</h2><input type="file" id="packages" multiple accept=".json,application/json"><button id="start" disabled>Nhập và kiểm tra</button><div id="out" role="status"></div></section>';const files=document.querySelector('#packages'),go=document.querySelector('#start'),out=document.querySelector('#out');files.onchange=()=>{go.disabled=!files.files.length;out.textContent=files.files.length+' tệp đã chọn.'};go.onclick=async()=>{if(!isAdmin()||go.disabled)return;files.disabled=go.disabled=true;out.replaceChildren();try{for(const f of files.files){if(!isAdmin())throw Error('Quyền quản trị thay đổi');const line=document.createElement('p');out.append(line);line.textContent='Đọc '+f.name;await window.haliGradeImportGrade(JSON.parse(await f.text()),line)}}catch(e){const line=document.createElement('p');line.textContent='Dừng: '+(e.code||e.message);out.append(line)}finally{files.disabled=false;go.disabled=!files.files.length}}}catch(e){status.textContent='Không có quyền quản trị: '+(e.code||e.message)}})
+</script></html>
