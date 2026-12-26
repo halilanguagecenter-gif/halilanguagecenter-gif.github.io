@@ -18,6 +18,37 @@ const css=document.createElement('style');css.textContent=`
 .kindy-match .kindy-pic,.kindy-memory button.open .kindy-pic{position:relative;min-height:0;min-width:0}
 .kindy-match .kindy-pic>img,.kindy-memory .kindy-pic>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
 .kindy-practice-locked{color:#725725}.kindy-game-submit{width:100%;margin-top:16px;min-height:56px;font-weight:800;font-size:19px}
+
+/* Independent Kindy layout: contain the entire picture with balanced safety margins.
+   No generic flash-card class, img box, intrinsic size or overflow can shift it. */
+.kindy-study #kindyFlip.kindy-flash{
+  --kindy-inset:clamp(42px,8vw,58px);
+  position:relative!important;display:block!important;box-sizing:border-box!important;
+  width:100%!important;height:clamp(236px,59vw,410px)!important;
+  min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;
+  border:2px solid #c8e3f5;border-radius:24px;background:#fff;overflow:hidden;
+  appearance:none;-webkit-appearance:none;transform:none!important;
+}
+.kindy-study #kindyFlip.kindy-flash.is-word{background:#e9f5ff;display:grid!important;place-items:center!important;padding:var(--kindy-inset) 12px!important}
+.kindy-study #kindyFlip.kindy-flash>#kindyArt{
+  position:absolute!important;inset:var(--kindy-inset) 11%!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  margin:0!important;padding:0!important;width:auto!important;height:auto!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  transform:none!important;box-sizing:border-box!important;overflow:hidden!important;
+}
+.kindy-study #kindyArt.kindy-real-photo{
+  background-size:contain!important;background-position:50% 50%!important;
+  background-repeat:no-repeat!important;background-color:transparent!important;
+}
+.kindy-study #kindyArt .kindy-count{width:min(100%,320px)!important;max-height:100%;margin:auto;grid-template-columns:repeat(5,minmax(0,1fr));place-items:center}
+.kindy-study #kindyArt .kindy-count img,.kindy-study #kindyArt .kindy-count i{
+  display:block;position:static!important;inset:auto!important;transform:none!important;
+  width:100%!important;height:auto!important;max-width:46px!important;max-height:46px!important;
+  aspect-ratio:1;object-fit:contain!important;
+}
+.kindy-study #kindyArt .kindy-letter{font-size:clamp(48px,13vw,112px)}
+.kindy-study #kindyFlip::after{top:7px;right:10px;z-index:3;pointer-events:none}
 `;document.head.append(css);
 const v='20261226-kindy-photo1',loads=new Map();
 function loadJS(file){if(!file)return Promise.resolve();if(!loads.has(file)){const p=new Promise((resolve,reject)=>{const tag=document.createElement('script');tag.src=file+'?v='+v;tag.onload=resolve;tag.onerror=()=>{tag.remove();reject(new Error('Không tải được '+file))};document.head.append(tag)});loads.set(file,p);p.catch(()=>loads.delete(file));}return loads.get(file)}
@@ -56,9 +87,9 @@ function openDeck(index){if(!requireAccess(courseId))return;const d=level(course
 function back(){stop();active=null;state=null;route('category')}
 const studyShell=(body,title=deck().title)=>'<button class="back" data-kindy-back>‹ '+safe(kindySection==='practice'?'Luyện tập':'Từ vựng')+'</button><section class="kindy-study" data-protected-material><h1>'+safe(title)+'</h1>'+body+'</section>';
 function flash(){const d=deck(),w=d.words[state.at],t=++serial;const word=state.word;
- app.innerHTML=studyShell('<div class="kindy-progress" aria-label="Tiến độ"><span style="width:'+((state.at+1)/d.words.length*100)+'%"></span></div><button class="flash-card kindy-flash '+(word?'is-word':'')+'" id="kindyFlip" aria-label="Lật thẻ">'+(word?'<strong lang="en">'+safe(w)+'</strong>':'<span class="kindy-pic" id="kindyArt">⏳</span>')+'</button><div class="kindy-nav"><button id="kindyPrev" aria-label="Thẻ trước" '+(state.at?'':'disabled')+'>←</button><span style="align-self:center;font-weight:800;color:#537192">'+(state.at+1)+' / '+d.words.length+'</span><button id="kindyNext" aria-label="Thẻ tiếp theo">→</button></div><button class="kindy-hear" id="kindyHear" aria-label="Nghe phát âm" disabled>🔊</button><div class="kindy-status" id="kindyStatus" aria-live="polite"></div><div class="kindy-credit" id="kindyCredits"></div>');
+ app.innerHTML=studyShell('<div class="kindy-progress" aria-label="Tiến độ"><span style="width:'+((state.at+1)/d.words.length*100)+'%"></span></div><button class="kindy-flash '+(word?'is-word':'')+'" id="kindyFlip" aria-label="Lật thẻ">'+(word?'<strong lang="en">'+safe(w)+'</strong>':'<span class="kindy-pic" id="kindyArt">⏳</span>')+'</button><div class="kindy-nav"><button id="kindyPrev" aria-label="Thẻ trước" '+(state.at?'':'disabled')+'>←</button><span style="align-self:center;font-weight:800;color:#537192">'+(state.at+1)+' / '+d.words.length+'</span><button id="kindyNext" aria-label="Thẻ tiếp theo">→</button></div><button class="kindy-hear" id="kindyHear" aria-label="Nghe phát âm" disabled>🔊</button><div class="kindy-status" id="kindyStatus" aria-live="polite"></div><div class="kindy-credit" id="kindyCredits"></div>');
  app.querySelector('#kindyFlip').onclick=()=>{stop();state.word=!state.word;flash()};app.querySelector('#kindyPrev').onclick=()=>{if(state.at){stop();state.at--;state.word=false;flash()}};app.querySelector('#kindyNext').onclick=()=>{stop();state.at=(state.at+1)%d.words.length;state.word=false;flash()};
- Promise.all([picture(w),native(w)]).then(([p,a])=>{if(serial!==t||current!=='flashcards'||!state)return;const art=app.querySelector('#kindyArt');if(art)art.innerHTML=picHtml(p);const hear=app.querySelector('#kindyHear'),status=app.querySelector('#kindyStatus'),credits=app.querySelector('#kindyCredits');if(a.length){hear.disabled=false;hear.onclick=()=>play(a,status);credit(credits,a)}else status.textContent='Chưa có bản thu phù hợp.';if(p.credit){credits.append(document.createTextNode(' · Ảnh: '));asCredit(credits,p.credit)}}).catch(()=>{const st=app.querySelector('#kindyStatus');if(st)st.textContent='Không tải được tài liệu. Hãy thử lại.'});
+ Promise.all([picture(w),native(w)]).then(([p,a])=>{if(serial!==t||current!=='flashcards'||!state)return;const art=app.querySelector('#kindyArt');if(art){if(p.kind==='image'){art.textContent='';art.classList.add('kindy-real-photo');art.style.backgroundImage='url('+JSON.stringify(p.src)+')';art.setAttribute('role','img');art.setAttribute('aria-label','Hình minh họa');}else{art.classList.remove('kindy-real-photo');art.style.backgroundImage='none';art.innerHTML=picHtml(p);}}const hear=app.querySelector('#kindyHear'),status=app.querySelector('#kindyStatus'),credits=app.querySelector('#kindyCredits');if(a.length){hear.disabled=false;hear.onclick=()=>play(a,status);credit(credits,a)}else status.textContent='Chưa có bản thu phù hợp.';if(p.credit){credits.append(document.createTextNode(' · Ảnh: '));asCredit(credits,p.credit)}}).catch(()=>{const st=app.querySelector('#kindyStatus');if(st)st.textContent='Không tải được tài liệu. Hãy thử lại.'});
 }
 const shuffle=a=>{let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
 async function shadow(p){if(!p)return null;if(p.kind==='shape'){let c=document.createElement('canvas');c.width=c.height=160;let x=c.getContext('2d');x.fillStyle='#24364e';x.beginPath();if(p.shape==='circle')x.arc(80,80,54,0,Math.PI*2);else if(p.shape==='triangle'){x.moveTo(80,15);x.lineTo(145,143);x.lineTo(15,143);x.closePath()}else if(p.shape==='rectangle')x.rect(13,46,134,68);else x.rect(25,25,110,110);x.fill();return c.toDataURL()}if(p.kind!=='image')return null;
