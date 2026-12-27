@@ -957,7 +957,7 @@ const catForProgram=p=>cats.find(c=>c.name===p)?.id;
 function assignmentSource(w){if(versionedSupplemental(w.cat)&&(w.section||'unit')==='unit')return String(supplementalVersion(w));if(asBook(w)==='as2')return isUnitTest(w)?'as2test':'as2worksheet';if(asBook(w)==='as1')return isUnitTest(w)?'as1test':'as1worksheet';if(['starters','movers'].includes(w.cat)&&!isUnitTest(w)&&['unit','test','sounds'].includes(w.section))return 'unit';const mode=w.section||'unit';return mode==='test'||(w.cat==='prestarters'&&mode==='grammar')?'test':mode;}
 function assignmentSourceLabel(source){return {'1':'Phiên bản 1','2':'Phiên bản 2',as2test:'Academy Stars 2 · Test',as2worksheet:'Academy Stars 2 · Worksheet',as1test:'Academy Stars 1 · Test',as1worksheet:'Academy Stars 1 · Worksheet',unit:'Bài tập theo Unit',test:'Test / Bài kiểm tra',grammar:'Ngữ pháp',vocab:'Từ vựng',sounds:'Sounds and Letters'}[source]||'Bài tập';}
 function availableAssignments(cat){return worksheets.filter(w=>w.cat===cat&&Array.isArray(w.stations)&&numQ(w)>0).sort((a,b)=>bulkUnitSort(bulkUnitLabel(a),bulkUnitLabel(b))||a.title.localeCompare(b.title,'vi'));}
-const bulkEnsureCatalog=async cat=>{if(!cat)throw Error('Không tìm thấy chương trình của lớp.');if(isSupplemental(cat))await window.haliEnsureGrade69(cat,true);if(cat==='starters'&&window.StartersBooksLoadAll)await window.StartersBooksLoadAll();};
+const bulkEnsureCatalog=async cat=>{if(!cat)throw Error('Không tìm thấy chương trình của lớp.');if(isSupplemental(cat))await window.haliEnsureGrade69(cat,true);if(cat==='starters'&&window.StartersBooksLoadAll)await window.StartersBooksLoadAll();if(cat==='movers'&&window.MoversBooksLoadAll)await window.MoversBooksLoadAll();};
 const bulkSources=(cat,types)=>types;
 const bulkDefaultSource=(cat,types)=>cat==='starters'&&types.includes('as1worksheet')?'as1worksheet':cat==='movers'&&types.includes('as2worksheet')?'as2worksheet':'all';
 
@@ -2384,12 +2384,15 @@ const prevDetail=classDetail;classDetail=function(){prevDetail();const c=getClas
 <script src="kindy-learning.js?v=20261226-kindy-photo4"></script>
 <script src="mini-trainer-preview.js?v=20261227-live1"></script>
 <script src="starters-books-config-v2.js?v=20261227-books2"></script>
-<script src="cambridge-practice-movers.js?v=20261227-moversfolders1"></script>
+<script src="movers-books-config.js?v=20261227-movers1"></script>
+<script src="cambridge-practice-movers-integrated.js?v=20261227-movers1"></script>
 <script src="mini-trainer-live.js?v=20261227-live2"></script>
 <script src="oxford-preview.js?v=20261227-oxford1"></script>
 <script src="oxford-live.js?v=20261227-oxford2"></script>
 <script src="starters-books-preview-v2.js?v=20261227-books2"></script>
 <script src="starters-books-live-v2.js?v=20261227-books2"></script>
+<script src="movers-books-preview.js?v=20261227-movers1"></script>
+<script src="movers-books-live.js?v=20261227-movers1"></script>
 </body></html>
 
 
