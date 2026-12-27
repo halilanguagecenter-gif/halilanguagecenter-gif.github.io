@@ -1695,23 +1695,23 @@ function asSectionRows(cat,part){
 
 /* Global Success 3 supplemental semester catalog; no source or answers in public code. */
 function gs3SemesterRows(c,semester){return asSectionRows(c.id,'worksheet').filter(w=>c.id==='starters'&&Number(w.gs3Semester)===semester)}
-function gs3SemesterCard(c){const rows=gs3SemesterRows(c,1);return asFolderCard('data-gs3-semester','1','Học kỳ I','Unit 1–10 · '+rows.length+' bài','worksheet')}
-function gs3SemesterCatalog(c,unit=0){
+function gs3SemesterCard(c,semester){const rows=gs3SemesterRows(c,semester);return asFolderCard('data-gs3-semester',String(semester),'Học kỳ '+(semester===2?'II':'I'),(semester===2?'Unit 11–20':'Unit 1–10')+' · '+rows.length+' bài','worksheet')}
+function gs3SemesterCatalog(c,unit=0,semester=unit>10?2:1){
  if(c.id!=='starters')return;
- const rows=gs3SemesterRows(c,1),getUnit=w=>Number(w.gs3Unit||String(w.unit||'').match(/^Unit\s+(\d+)/i)?.[1]),label=modeTitle(c,'unit'),list=rows.filter(w=>getUnit(w)===unit);
- app.innerHTML=asHeading(c,label,c.name+' · Global Success 3','unit')+'<nav class="as-breadcrumb"><button type="button" data-gs3-back>'+esc(label)+'</button><span>›</span>'+(unit?'<button type="button" data-gs3-sem-root>Học kỳ I</button><span>›</span><strong>Unit '+unit+'</strong>':'<strong>Học kỳ I</strong>')+'</nav>'+(unit?(list.length?asAssignmentList(c,list):'<div class="panel empty">Chưa đồng bộ bài tập Unit '+unit+'.</div>'):'<div class="as-folder-grid">'+Array.from({length:10},(_,i)=>asFolderCard('data-gs3-unit',i+1,'Unit '+(i+1),rows.filter(w=>getUnit(w)===i+1).length+' bài','worksheet')).join('')+'</div>');
+ const semName='Học kỳ '+(semester===2?'II':'I'),offset=semester===2?10:0,rows=gs3SemesterRows(c,semester),getUnit=w=>Number(w.gs3Unit||String(w.unit||'').match(/^Unit\s+(\d+)/i)?.[1]),label=modeTitle(c,'unit'),list=rows.filter(w=>getUnit(w)===unit);
+ app.innerHTML=asHeading(c,label,c.name+' · Global Success 3','unit')+'<nav class="as-breadcrumb"><button type="button" data-gs3-back>'+esc(label)+'</button><span>›</span>'+(unit?'<button type="button" data-gs3-sem-root>'+semName+'</button><span>›</span><strong>Unit '+unit+'</strong>':'<strong>'+semName+'</strong>')+'</nav>'+(unit?(list.length?asAssignmentList(c,list):'<div class="panel empty">Chưa đồng bộ bài tập Unit '+unit+'.</div>'):'<div class="as-folder-grid">'+Array.from({length:10},(_,i)=>asFolderCard('data-gs3-unit',i+1+offset,'Unit '+(i+1+offset),rows.filter(w=>getUnit(w)===i+1+offset).length+' bài','worksheet')).join('')+'</div>');
  app.querySelector('[data-gs3-back]').onclick=()=>asSectionCatalog(c,'worksheet');
- app.querySelector('[data-gs3-sem-root]')?.addEventListener('click',()=>gs3SemesterCatalog(c));
+ app.querySelector('[data-gs3-sem-root]')?.addEventListener('click',()=>gs3SemesterCatalog(c,0,semester));
  app.querySelectorAll('[data-gs3-unit]').forEach(b=>b.onclick=()=>gs3SemesterCatalog(c,Number(b.dataset.gs3Unit)));
  if(unit&&list.length)asWireAssignment(c,list);
 }
-function gs3AddSemesterCard(c){if(c.id!=='starters')return;const container=document.createElement('div');container.className='as-folder-grid';container.innerHTML=gs3SemesterCard(c);const anchor=app.querySelector('.mode-tabs');if(anchor)anchor.after(container);else app.append(container);container.querySelector('[data-gs3-semester]').onclick=()=>gs3SemesterCatalog(c)}
+function gs3AddSemesterCard(c){if(c.id!=='starters')return;const container=document.createElement('div');container.className='as-folder-grid';container.innerHTML=[1,2].map(semester=>gs3SemesterCard(c,semester)).join('');const anchor=app.querySelector('.mode-tabs');if(anchor)anchor.after(container);else app.append(container);container.querySelectorAll('[data-gs3-semester]').forEach(b=>b.onclick=()=>gs3SemesterCatalog(c,0,Number(b.dataset.gs3Semester)))}
 
 function asSectionCatalog(c,part='worksheet'){
  const books=c.id==='starters'?['as1','as2']:c.id==='movers'||c.id==='grade3'?['as2']:['as1'];
  // Personal grade 2 and grade 3 each have a single main book; go straight to their Unit folders.
  if(['grade2','grade3'].includes(c.id))return asBookCatalog(c,books[0],part);
- const extras=asSectionRows(c.id,part).filter(w=>!asBook(w)&&!(c.id==='starters'&&Number(w.gs3Semester)===1));
+ const extras=asSectionRows(c.id,part).filter(w=>!asBook(w)&&!(c.id==='starters'&&[1,2].includes(Number(w.gs3Semester))));
  const label=c.id==='starters'&&part!=='test'?modeTitle(c,'unit'):part==='test'?'Unit Tests':'Worksheet theo từng Unit';
  app.innerHTML=asHeading(c,label,c.name,part==='test'?'test':'unit')+'<div class="as-folder-grid">'+books.map(book=>{
   const items=asBookItems(c.id,book).filter(w=>part==='test'?isUnitTest(w):!isUnitTest(w));
@@ -2412,9 +2412,9 @@ const prevDetail=classDetail;classDetail=function(){prevDetail();const c=getClas
 <script src="movers-books-live.js?v=20261227-movers1"></script>
 <script src="flyers-books-preview.js?v=20261227-flyers1"></script>
 <script src="flyers-books-live.js?v=20261227-flyers1"></script>
-<script src="global-success3-config.js?v=20261227-gs3hk1"></script>
-<script src="global-success3-preview.js?v=20261227-gs3hk1"></script>
-<script src="global-success3-live.js?v=20261227-gs3hk1"></script>
+<script src="global-success3-config.js?v=20261227-gs3hk2"></script>
+<script src="global-success3-preview.js?v=20261227-gs3hk2"></script>
+<script src="global-success3-live.js?v=20261227-gs3hk2"></script>
 </body></html>
 
 
