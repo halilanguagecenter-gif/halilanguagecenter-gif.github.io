@@ -2240,8 +2240,8 @@ const prevBuild=buildAssignmentRecord;buildAssignmentRecord=function(w,cid){if(!
   'use strict';
   function phoneKey(v){return String(v||'').replace(/[^0-9+]/g,'').replace(/^\+?84(?=\d{8,10}$)/,'0').replace(/\+/g,'')}
   function normalizeCode(v){return String(v||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase()}
-  function codeValid(v){return /^[0-9A-F]{24}$/.test(normalizeCode(v))}
-  function newCode(){return Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase().match(/.{1,4}/g).join('-')}
+  function codeValid(v){return /^(?:[0-9A-F]{24}|[0-9]{9})$/.test(normalizeCode(v))}
+  function newCode(){const a=new Uint32Array(1),range=900000000,limit=Math.floor(4294967296/range)*range;let x;do{x=crypto.getRandomValues(a)[0]}while(x>=limit);return String(100000000+x%range).match(/.{3}/g).join('-')}
   async function accessHash(phone,code){const key=phoneKey(phone);if(!/^[0-9]{9,15}$/.test(key)||!codeValid(code))throw Error('Kiểm tra số Zalo và mã.');let raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key+':'+normalizeCode(code)));return Array.from(new Uint8Array(raw),x=>x.toString(16).padStart(2,'0')).join('')}
   const isId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{12,80}$/.test(v);
   function validStudentSession(i,cid,sid,uid,record){return !!i&&i.claimedUid===uid&&i.classId===cid&&i.studentId===sid&&!!record&&record.active===true&&record.accessId===i.accessId&&record.name===i.name}
@@ -2300,10 +2300,10 @@ pages.haliStudentLogin='Đăng nhập học sinh';pages.haliStudentAccount='Tài
 function studentLogin(){
  if(!hereProfile&&!window.haliCodeMember())return profilePicker(validId(params.get('assignment')));
  const m=window.haliCodeMember();if(m)return studentAccount();
- app.innerHTML='<section class="panel intro"><span class="tag">HALI · Khu vực học sinh</span><h1>Đăng nhập học sinh</h1><p>Nhập số Zalo đã đăng ký với giáo viên và mã kích hoạt riêng. Không cần Gmail.</p><form id="haliCodeLogin"><label class="field">Số điện thoại Zalo phụ huynh<input name="phone" inputmode="tel" autocomplete="off" maxlength="25" required></label><label class="field">Mã truy cập cá nhân<input name="code" autocapitalize="characters" autocomplete="off" spellcheck="false" required maxlength="40"></label><button class="btn yellow" type="submit" '+(!cloud.ready?'disabled':'')+'>Kích hoạt và vào lớp</button></form><p id="haliCodeStatus" role="status" class="muted mini">'+(cloud.ready?'Mã chỉ kích hoạt một lần. Xin giáo viên cấp mã mới khi đổi thiết bị.':'Đang kết nối…')+'</p><div class="actions"><button class="btn light" data-page="login">Giáo viên / quản trị</button><button class="btn light" data-page="library">Về thư viện</button></div></section>';
+ app.innerHTML='<section class="panel intro"><span class="tag">HALI · Khu vực học sinh</span><h1>Đăng nhập học sinh</h1><p>Nhập số Zalo đã đăng ký với giáo viên và mã kích hoạt riêng. Không cần Gmail.</p><form id="haliCodeLogin"><label class="field">Số điện thoại Zalo phụ huynh<input name="phone" inputmode="tel" autocomplete="off" maxlength="25" required></label><label class="field">Mã truy cập cá nhân<input name="code" autocapitalize="characters" autocomplete="off" spellcheck="false" required maxlength="40" placeholder="9 chữ số hoặc mã cũ 24 ký tự"></label><button class="btn yellow" type="submit" '+(!cloud.ready?'disabled':'')+'>Kích hoạt và vào lớp</button></form><p id="haliCodeStatus" role="status" class="muted mini">'+(cloud.ready?'Mã chỉ kích hoạt một lần. Xin giáo viên cấp mã mới khi đổi thiết bị.':'Đang kết nối…')+'</p><div class="actions"><button class="btn light" data-page="login">Giáo viên / quản trị</button><button class="btn light" data-page="library">Về thư viện</button></div></section>';
  const f=app.querySelector('#haliCodeLogin'),status=app.querySelector('#haliCodeStatus'),go=f.querySelector('button');
  f.onsubmit=async e=>{
-  e.preventDefault();if(codeBusy||!cloud.ready||isStaff())return;const d=new FormData(f),phone=d.get('phone'),code=d.get('code');if(!C.codeValid(code))return status.textContent='Mã không đúng định dạng.';
+  e.preventDefault();if(codeBusy||!cloud.ready||isStaff())return;const d=new FormData(f),phone=d.get('phone'),code=d.get('code');if(!C.codeValid(code))return status.textContent='Kiểm tra mã 9 chữ số hoặc mã cũ 24 ký tự.';
   codeBusy=true;go.disabled=true;let committed=false;
   try{
    const hash=await C.accessHash(phone,code);
