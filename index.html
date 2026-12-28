@@ -232,8 +232,8 @@ const MODES=[
 ];
 let selectedCourse='all',selectedMode='unit',vocabIndex=0,vocabOpen=false;
 const TEST_MODE={id:'test',label:'Unit Tests',hint:'Bài kiểm tra, worksheet Vocabulary và Grammar theo Unit',tint:'#e1f1ec',accent:'#19684e'};
-function modesFor(c){if(isSupplemental(c.id))return [{...MODES[0],hint:'Phiếu tương tác theo Unit · có bài nghe'},{...MODES[2],hint:'Flashcards theo Unit · phát âm'},{...MODES[1],hint:'Lý thuyết và ví dụ theo Unit'}];if(['starters','movers','flyers'].includes(c.id))return [{...MODES[0],hint:'Worksheet luyện tập theo Unit'},...(c.id==='starters'?[{...MODES[0],id:'gs3',label:'Bài tập bổ trợ theo từng Unit Global Success',hint:'Global Success 3 · Học kỳ I và II'}]:[]), {...TEST_MODE,hint:'Bài kiểm tra sau mỗi Unit'}, {...MODES[1],hint:'Chuyên đề ngữ pháp bổ sung'}, {...MODES[2],hint:'Học từ vựng bằng Flashcards'}, MODES[3]];return c.id==='prestarters'?MODES.map(m=>m.id==='vocab'?{...m,hint:'Oxford Phonics World 1 · Flashcards'}:m.id==='grammar'?{...m,hint:'Oxford Phonics World 1 · Test có audio',tint:TEST_MODE.tint,accent:TEST_MODE.accent}:m):MODES}
-function modeTitle(c,m){if(c.id==='starters'&&m==='gs3')return 'Bài tập bổ trợ theo từng Unit Global Success';if(isSupplemental(c.id))return {unit:'Bài tập theo từng Unit',vocab:'Từ vựng theo từng Unit',grammar:'Lý thuyết ngữ pháp'}[m]||m;if(m==='as1')return 'Academy Stars 1';if(m==='as2')return 'Academy Stars 2';if(c.id==='prestarters'&&m==='grammar')return 'Test';if(['starters','movers','flyers'].includes(c.id)&&m==='unit')return 'Worksheet theo từng Unit';return c.id==='starters'&&m==='unit'?'Worksheet theo Unit':m==='test'?'Unit Tests':m==='sounds'?'Sounds and Letters':MODES.find(x=>x.id===m)?.label||'Bài tập'}
+function modesFor(c){if(isSupplemental(c.id))return [{...MODES[0],hint:'Phiếu tương tác theo Unit · có bài nghe'},{...MODES[2],hint:'Flashcards theo Unit · phát âm'},{...MODES[1],hint:'Lý thuyết và ví dụ theo Unit'}];if(['starters','movers','flyers'].includes(c.id))return [{...MODES[0],hint:'Worksheet luyện tập theo Unit'}, {...TEST_MODE,hint:'Bài kiểm tra sau mỗi Unit'}, {...MODES[1],hint:'Chuyên đề ngữ pháp bổ sung'}, {...MODES[2],hint:'Học từ vựng bằng Flashcards'}, MODES[3]];return c.id==='prestarters'?MODES.map(m=>m.id==='vocab'?{...m,hint:'Oxford Phonics World 1 · Flashcards'}:m.id==='grammar'?{...m,hint:'Oxford Phonics World 1 · Test có audio',tint:TEST_MODE.tint,accent:TEST_MODE.accent}:m):MODES}
+function modeTitle(c,m){if(c.id==='starters'&&m==='gs3')return 'Lớp 3 – Global Success';if(isSupplemental(c.id))return {unit:'Bài tập theo từng Unit',vocab:'Từ vựng theo từng Unit',grammar:'Lý thuyết ngữ pháp'}[m]||m;if(m==='as1')return 'Academy Stars 1';if(m==='as2')return 'Academy Stars 2';if(c.id==='prestarters'&&m==='grammar')return 'Test';if(['starters','movers','flyers'].includes(c.id)&&m==='unit')return 'Worksheet theo từng Unit';return c.id==='starters'&&m==='unit'?'Worksheet theo Unit':m==='test'?'Unit Tests':m==='sounds'?'Sounds and Letters':MODES.find(x=>x.id===m)?.label||'Bài tập'}
 function modeItems(id,mode){if(mode==='gs3')return id==='starters'?[...gs3SemesterRows(cats.find(c=>c.id===id),1),...gs3SemesterRows(cats.find(c=>c.id===id),2)]:[];if(isSupplemental(id))return worksheets.filter(w=>w.cat===id&&(w.section||'unit')===mode);if(mode==='as1'||mode==='as2')return asBookItems(id,mode);if(['starters','movers','flyers'].includes(id)){if(mode==='unit'||mode==='test')return asSectionRows(id,mode==='test'?'test':'worksheet').filter(w=>mode!=='unit'||id!=='starters'||![1,2].includes(Number(w.gs3Semester)));return worksheets.filter(w=>w.cat===id&&!asBook(w)&&(mode==='vocab'&&id==='starters'?!!w.flash:w.section===mode));}return worksheets.filter(w=>w.cat===id&&(id==='prestarters'&&mode==='vocab'?!!w.flash:w.section===mode))}
 function numMode(id,mode){return modeItems(id,mode).length}
 function modeCount(c,m){if(c.id==='starters'&&m.id==='gs3')return 'Học kỳ I và II · Unit 1–20';const ws=modeItems(c.id,m.id);if(isSupplemental(c.id))return m.id==='unit'&&versionedSupplemental(c.id)?'2 phiên bản':ws.length?ws.length+' nội dung':'Chưa có học liệu';if(['starters','movers','flyers'].includes(c.id)&&['unit','test'].includes(m.id))return ws.length+(m.id==='test'?' bài Test':' worksheet');if(['as1','as2'].includes(m.id))return ws.filter(w=>!isUnitTest(w)).length+' worksheet · '+ws.filter(isUnitTest).length+' test';if(c.id==='prestarters'&&m.id==='unit')return '16 Unit · 4 Review';if(c.id==='prestarters'&&m.id==='grammar')return ws.filter(isOpwTest).length+' bài Test · có audio';if(c.id==='starters'&&m.id==='unit'){const g=ws.filter(w=>w.grade2Book);return g.filter(w=>w.unit.startsWith('Unit')).length+' Unit · '+g.filter(w=>w.unit.startsWith('Review')).length+' Review';}if(c.id==='starters'&&m.id==='test'){const t=ws.filter(isUnitTest).length,b=ws.filter(isWorkbook).length;return t+' bài Test · '+b+' worksheet'+(ws.length-t-b?' · '+(ws.length-t-b)+' phiếu mẫu':'')}if(c.id==='prestarters'&&m.id==='vocab')return ws.filter(w=>w.opw).length+' Unit · '+ws.filter(w=>w.opw).reduce((n,w)=>n+w.flash.length,0)+' thẻ';if(c.id==='starters'&&m.id==='vocab')return ws.length+' bộ flashcard';return ws.length+' nội dung'}
@@ -1492,16 +1492,16 @@ const camInLibrary=()=>selectedCourse==='cambridge'||camCourseIds.includes(selec
 const camNormalized=s=>String(s||'').normalize('NFC').toLocaleLowerCase('vi');
 function camMatchesCourse(id,q){
  const c=cats.find(c=>c.id===id);if(!c)return false;
- const info=[c.name,c.desc,camLevelLabels[id],...worksheets.filter(w=>w.cat===id).map(w=>w.title+' '+w.unit),...modesFor(c).map(m=>modeTitle(c,m.id))].join(' ');
+ const info=[c.name,c.desc,camLevelLabels[id],...worksheets.filter(w=>w.cat===id&&!w.gs3Semester).map(w=>w.title+' '+w.unit),...modesFor(c).map(m=>modeTitle(c,m.id))].join(' ');
  return !q||camNormalized(info).includes(q);
 }
 function camMatchesGroup(g,q){return !q||camNormalized(g.name+' '+g.desc).includes(q)||g.levels.some(id=>camMatchesCourse(id,q))}
 function camRootCard(){
  return '<button type="button" class="cam-root-card" data-cam-nav="parent"><span aria-hidden="true" class="cam-cover"></span><span class="cam-root-copy"><strong>CAMBRIDGE ENGLISH</strong><small>Pre-starter · YLE · Grammar</small><span class="cam-open">Mở thư mục →</span></span></button>';
 }
-function camFolderCard(key,label,desc,mark,tint,accent){
- return '<button type="button" class="cam-folder-card" data-cam-nav="'+esc(key)+'" style="--cam-tint:'+tint+';--cam-accent:'+accent+'"><span class="cam-folder-mark" aria-hidden="true">'+esc(mark)+'</span><span class="cam-folder-copy"><strong>'+esc(label)+'</strong><small>'+esc(desc)+'</small></span><span class="cam-folder-arrow" aria-hidden="true">→</span></button>';
-}
+const camArtScenes={prestarters:['🔤','🧸','🎨'],yle:['🚀','🌍','⭐'],grammar:['💬','📝','💡'],starters:['🐣','📚','⭐'],movers:['🛴','🗺️','☀️'],flyers:['✈️','☁️','🌈'],ket:['🎯','📘','✨'],pet:['🧭','📗','🏆'],fce:['🎓','📖','🌟'],gs3Root:['🎒','📘','✏️'],gs3sem1:['📚','🌱','✏️'],gs3sem2:['📖','🌈','🏅'],grade6:['🔬','📚','✨'],grade7:['🌍','📓','💡'],grade8:['🎧','📚','🌟'],grade9:['🎯','📖','🏆'],schools:['🎓','📘','🏆'],extraRoot:['🎒','📚','💡']};
+function camArt(key,mark){const a=camArtScenes[key]||['📚','✏️','✨'];return '<span class="cam-folder-mark" aria-hidden="true"><span class="cam-art-orbit"></span><span class="cam-art-tag">'+esc(mark)+'</span><span class="cam-art-object cam-art-left">'+a[1]+'</span><span class="cam-art-object cam-art-main">'+a[0]+'</span><span class="cam-art-object cam-art-right">'+a[2]+'</span></span>'}
+function camFolderCard(key,label,desc,mark,tint,accent){return '<button type="button" class="cam-folder-card" data-cam-nav="'+esc(key)+'" style="--cam-tint:'+tint+';--cam-accent:'+accent+'">'+camArt(key,mark)+'<span class="cam-folder-copy"><strong>'+esc(label)+'</strong><small>'+esc(desc)+'</small></span><span class="cam-folder-arrow" aria-hidden="true">→</span></button>'}
 function camLevelCard(id){
  const c=cats.find(c=>c.id===id);if(!c)return '';
  const count=worksheets.filter(w=>w.cat===id).length;
@@ -1509,8 +1509,11 @@ function camLevelCard(id){
  if(locked)return camFolderCard(id,c.name,'🔒 Chưa được cấp quyền',c.symbol,c.tint,c.accent).replace('class="cam-folder-card"','class="cam-folder-card g69-locked"').replace('aria-hidden="true">→','aria-hidden="true">🔒');
  return camFolderCard(id,camLevelLabels[id]||c.name,id==='fce'&&!count?'Chưa có học liệu':c.desc,c.symbol,c.tint,c.accent);
 }
-function schoolsRootCard(){return '<button type="button" class="cam-root-card" data-cam-nav="schools"><span aria-hidden="true" class="cam-cover schools-cover">A2–B2</span><span class="cam-root-copy"><strong>English for Schools</strong><small>KET · PET · FCE</small><span class="cam-open">Mở thư mục →</span></span></button>'}
-function supplementalRootCard(){return '<button type="button" class="cam-root-card" data-cam-nav="extraRoot"><span aria-hidden="true" class="cam-cover supplement-cover">6–9</span><span class="cam-root-copy"><strong>Tài liệu bổ trợ</strong><small>Lớp 6 · Lớp 7 · Lớp 8 · Lớp 9</small><span class="cam-open">Mở thư mục →</span></span></button>'}
+function schoolsRootCard(){return camFolderCard('schools','English for Schools','KET · PET · FCE','A2–B2','#ffe4b6','#8a4a0c')}
+function supplementalRootCard(){return camFolderCard('extraRoot','Tài liệu bổ trợ','Lớp 6 · Lớp 7 · Lớp 8 · Lớp 9','6–9','#e0f0e8','#28694e')}
+function gs3LibraryCard(){return camFolderCard('gs3Root','Lớp 3 – Global Success','Tiếng Anh lớp 3 · Học kỳ I & II','GRADE 3','#ffe8bf','#934b13')}
+function gs3LibraryMatches(q){return !q||camNormalized('Lớp 3 Global Success 3 Tiếng Anh 3 Học kỳ I II Unit 1–20').includes(q)||worksheets.some(w=>w.gs3Semester&&camNormalized(w.title+' '+w.unit).includes(q))}
+function gs3SemesterLibraryCards(q){const sems=[{id:'gs3sem1',name:'Học kỳ I',desc:'Unit 1–10',mark:'HK I',tint:'#e3f1ff',accent:'#255286'},{id:'gs3sem2',name:'Học kỳ II',desc:'Unit 11–20',mark:'HK II',tint:'#fff0c7',accent:'#8a530b'}];return sems.filter(x=>!q||camNormalized(x.name+' '+x.desc).includes(q)||gs3LibraryMatches(q)).map(x=>camFolderCard(x.id,x.name,x.desc,x.mark,x.tint,x.accent)).join('')}
 const camEmpty=()=>'<div class="empty panel">Không tìm thấy nội dung phù hợp.</div>';
 courseGroups=function(){
  const q=camNormalized(query.trim());
@@ -1518,8 +1521,10 @@ courseGroups=function(){
   const matched=!q||camNormalized('Cambridge English Young Learners YLE').includes(q)||camCourseIds.some(id=>camMatchesCourse(id,q));
   const schoolMatch=camMatchesGroup(schoolsGroup,q);
   const extraMatch=!q||camNormalized('Tài liệu bổ trợ Tiếng Anh THCS Global Success').includes(q)||supplementalIds.some(id=>camMatchesCourse(id,q));
-  return matched||schoolMatch||extraMatch?'<div class="cam-root-grid">'+(matched?camRootCard():'')+(schoolMatch?schoolsRootCard():'')+(extraMatch?supplementalRootCard():'')+'</div>':camEmpty();
+  const gsMatch=gs3LibraryMatches(q);
+  return matched||schoolMatch||extraMatch||gsMatch?'<div class="cam-root-grid">'+(matched?camRootCard():'')+(schoolMatch?schoolsRootCard():'')+(gsMatch?gs3LibraryCard():'')+(extraMatch?supplementalRootCard():'')+'</div>':camEmpty();
  }
+ if(selectedCourse==='gs3'){const cards=gs3SemesterLibraryCards(q);return cards?'<div class="cam-folder-grid cam-level-grid">'+cards+'</div>':camEmpty();}
  if(selectedCourse==='schools'){
   const ids=schoolCourseIds.filter(id=>camMatchesCourse(id,q));
   return ids.length?'<div class="cam-folder-grid cam-level-grid">'+ids.map(camLevelCard).join('')+'</div>':camEmpty();
@@ -1544,8 +1549,8 @@ courseGroups=function(){
  return camOldGroups();
 };
 gradeTabs=function(){
- const root=schoolInLibrary()?'schools':camInLibrary()?'cambridge':isSupplemental(selectedCourse)||selectedCourse==='extra'?'extra':'all';
- const tabs='<div class="class-tabs" aria-label="Chọn chương trình">'+[{id:'all',name:'Tất cả'},{id:'cambridge',name:'Cambridge English'},{id:'schools',name:'English for Schools'},{id:'extra',name:'Tài liệu bổ trợ'}].map(c=>'<button type="button" class="class-tab '+(root===c.id?'active':'')+'" data-select-course="'+c.id+'" aria-pressed="'+(root===c.id)+'">'+esc(c.name)+'</button>').join('')+'</div>';
+ const root=selectedCourse==='gs3'?'gs3':schoolInLibrary()?'schools':camInLibrary()?'cambridge':isSupplemental(selectedCourse)||selectedCourse==='extra'?'extra':'all';
+ const tabs='<div class="class-tabs" aria-label="Chọn chương trình">'+[{id:'all',name:'Tất cả'},{id:'cambridge',name:'Cambridge English'},{id:'schools',name:'English for Schools'},{id:'gs3',name:'Lớp 3 – Global Success'},{id:'extra',name:'Tài liệu bổ trợ'}].map(c=>'<button type="button" class="class-tab '+(root===c.id?'active':'')+'" data-select-course="'+c.id+'" aria-pressed="'+(root===c.id)+'">'+esc(c.name)+'</button>').join('')+'</div>';
  const crumb=(key,label,active)=>active?'<span aria-current="page">'+esc(label)+'</span>':'<button type="button" class="cam-crumb-button" data-cam-nav="'+key+'">'+esc(label)+'</button>';
  const breadcrumb=items=>'<nav class="cam-breadcrumb" aria-label="Đường dẫn thư viện">'+items.join('<span aria-hidden="true">/</span>')+'</nav>';
  if(isSupplemental(selectedCourse)){
@@ -1564,7 +1569,8 @@ library=function(){
  if(isSupplemental(selectedCourse)&&!window.haliCanOpenSupplement?.(selectedCourse))selectedCourse='extra';
  camOldLibrary();
  const h=app.querySelector('.library-searchbar h2'),p=app.querySelector('.library-searchbar p'),input=app.querySelector('#search');
- if(h&&schoolInLibrary()){
+ if(h&&selectedCourse==='gs3'){h.textContent='Lớp 3 – Global Success';if(p)p.textContent='Chọn học kỳ để luyện tập theo từng Unit.';if(input)input.placeholder='Tìm học kỳ, Unit...';}
+ else if(h&&schoolInLibrary()){
   h.textContent=selectedCourse==='schools'?'English for Schools':camLevelLabels[selectedCourse];
   if(p)p.textContent=selectedCourse==='schools'?'Chọn cấp độ KET, PET hoặc FCE.':'Chọn nội dung luyện tập.';
   if(input)input.placeholder='Tìm cấp độ, chủ điểm...';
@@ -1584,6 +1590,12 @@ library=function(){
  }
 };
 function camNavigate(key,checked=false){
+ if(key==='gs3sem1'||key==='gs3sem2'){
+  if(!isStaff()){if(window.haliCodeMember()){toast('Mở bài tập được giáo viên giao cho lớp của em.');route('classInbox')}else route('haliStudentLogin');return;}
+  if(!isAdmin()&&!checked){const screen=current;refreshStaff().then(()=>{if(current===screen&&selectedCourse==='gs3')camNavigate(key,true)}).catch(showError);return;}
+  if(!window.haliCanOpenCode?.('starters','gs3')){toast('Giáo viên chưa được phân quyền kho Global Success 3.');return;}
+  selectedCourse='gs3';camFolder='';query='';courseId='starters';selectedMode='gs3';return gs3SemesterCatalog(cats.find(c=>c.id==='starters'),0,key==='gs3sem2'?2:1);
+ }
  if(isSupplemental(key)&&isStaff()&&!isAdmin()&&!checked){
   const screen=current;
   refreshStaff().then(()=>{if(current===screen)camNavigate(key,true)}).catch(showError);return;
@@ -1597,6 +1609,7 @@ function camNavigate(key,checked=false){
  if(key==='home'){selectedCourse='all';camFolder='';}
  else if(key==='parent'){selectedCourse='cambridge';camFolder='';}
  else if(key==='schools'){selectedCourse='schools';camFolder='';}
+ else if(key==='gs3Root'){selectedCourse='gs3';camFolder='';}
  else if(schoolCourseIds.includes(key)){selectedCourse=key;camFolder='';}
  else if(camFolderGroups.some(g=>g.id===key)){selectedCourse='cambridge';camFolder=key;}
  else if(camCourseIds.includes(key)){selectedCourse=key;camFolder=camGroupFor(key)?.id||'';}
@@ -1665,7 +1678,7 @@ function supplementalCatalog(c,mode='unit',version=null,unit=''){
  app.querySelectorAll('[data-supp-unit]').forEach(b=>b.onclick=()=>supplementalCatalog(c,mode,version,b.dataset.suppUnit));
  if(unit&&mode==='unit')asWireAssignment(c,validExercises);
 }
-function asHeading(c,label,subtitle,book){return '<button type="button" class="back" data-page="library">‹ Về thư viện</button><section class="course-heading" style="--tint:'+c.tint+';--accent:'+c.accent+'"><span class="course-symbol">'+esc(c.symbol)+'</span><div><h1>'+esc(label)+'</h1><p>'+esc(subtitle)+'</p></div></section><div class="mode-tabs">'+modesFor(c).map(m=>'<button type="button" class="class-tab '+(m.id===book?'active':'')+'" data-course-mode="'+c.id+'|'+m.id+'">'+esc(modeTitle(c,m.id))+'</button>').join('')+'</div>'}
+function asHeading(c,label,subtitle,book){if(c.id==='starters'&&String(subtitle).endsWith(' · Global Success 3'))return '<button type="button" class="back" data-cam-nav="gs3Root">‹ Lớp 3 – Global Success</button><section class="course-heading" style="--tint:#ffe8bf;--accent:#934b13"><span class="course-symbol">3</span><div><h1>Lớp 3 – Global Success</h1><p>Bài tập bổ trợ theo từng Unit</p></div></section>';return '<button type="button" class="back" data-page="library">‹ Về thư viện</button><section class="course-heading" style="--tint:'+c.tint+';--accent:'+c.accent+'"><span class="course-symbol">'+esc(c.symbol)+'</span><div><h1>'+esc(label)+'</h1><p>'+esc(subtitle)+'</p></div></section><div class="mode-tabs">'+modesFor(c).map(m=>'<button type="button" class="class-tab '+(m.id===book?'active':'')+'" data-course-mode="'+c.id+'|'+m.id+'">'+esc(modeTitle(c,m.id))+'</button>').join('')+'</div>'}
 function asAssignmentList(c,list){
  const staff=isStaff(),assignable=list.filter(w=>numQ(w)>0&&w.cat===c.id),classes=staff?cloud.classes.filter(g=>g.active&&!g.archived&&canManage(g.id)&&catForProgram(g.program)===c.id):[];
  const cards=list.map(w=>'<article class="as-lesson-row"><div class="as-lesson-info">'+(staff&&numQ(w)>0?'<label class="as-pick"><input type="checkbox" data-as-pick value="'+esc(w.id)+'" aria-label="Chọn '+esc(asLessonName(w))+'"><span class="as-lesson-title">'+esc(asLessonName(w))+'</span></label>':'<strong class="as-lesson-title">'+esc(asLessonName(w))+'</strong>')+'<small>'+(isSupplemental(w.cat)?(numQ(w)+' câu'+(w.stations.some(st=>st.questions.some(q=>q.manual===true))?' · có câu giáo viên chấm':'')):(numQ(w)>0?numQ(w)+' '+(isUnitTest(w)?'điểm':'câu tự chấm'):'Giáo viên đánh giá · chưa hỗ trợ giao trực tuyến'))+'</small></div><button type="button" class="btn light" data-start="'+esc(w.id)+'">'+(isUnitTest(w)?'Mở Test':'Mở bài')+' →</button></article>').join('');
@@ -1706,7 +1719,7 @@ function gs3SemesterCatalog(c,unit=0,semester=unit>10?2:1){
  app.querySelectorAll('[data-gs3-unit]').forEach(b=>b.onclick=()=>gs3SemesterCatalog(c,Number(b.dataset.gs3Unit)));
  if(unit&&list.length)asWireAssignment(c,list);
 }
-function gs3RootCatalog(c){if(c.id!=='starters')return;app.innerHTML=asHeading(c,modeTitle(c,'gs3'),c.name+' · Global Success 3','gs3')+'<div class="as-folder-grid">'+[1,2].map(semester=>gs3SemesterCard(c,semester)).join('')+'</div>';app.querySelectorAll('[data-gs3-semester]').forEach(b=>b.onclick=()=>gs3SemesterCatalog(c,0,Number(b.dataset.gs3Semester)))}
+function gs3RootCatalog(c){if(c.id!=='starters')return;camNavigate('gs3Root')}
 
 function asSectionCatalog(c,part='worksheet'){
  const books=c.id==='starters'?['as1','as2']:c.id==='movers'||c.id==='grade3'?['as2']:['as1'];
@@ -2490,6 +2503,34 @@ let queued=false;const schedule=()=>{if(queued)return;queued=true;queueMicrotask
 new MutationObserver(schedule).observe(root,{childList:true});schedule();
 })();
 </script>
+<style id="hali-program-cards-20261228">
+/* Program gallery: HALI signature colors and child-friendly covers. */
+.cam-root-grid,.cam-folder-grid,.cam-level-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:none;align-items:stretch}
+.cam-root-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cam-folder-card,.cam-root-grid .cam-root-card{border:1px solid #dce5f0;border-radius:20px;padding:10px;gap:12px;background:white;box-shadow:0 8px 22px #14284b0c;min-height:230px;position:relative;overflow:hidden;transition:transform .18s,box-shadow .18s,border-color .18s}
+.cam-root-grid .cam-root-card{display:flex;flex-direction:column;align-items:stretch;text-align:left;width:100%;min-width:0}
+.cam-root-grid .cam-cover{width:100%;height:132px;flex:0 0 132px;border-radius:14px;background-size:cover;background-position:center}
+.cam-folder-mark{display:block;position:relative;isolation:isolate;overflow:hidden;height:132px;min-width:0;width:100%;align-self:stretch;border-radius:14px;padding:0;background:radial-gradient(ellipse at 72% 12%,#fff9 0%,transparent 57%),linear-gradient(145deg,var(--cam-tint),#fff7);color:var(--cam-accent)}
+.cam-art-orbit{position:absolute;z-index:-1;width:130px;height:130px;right:4%;bottom:-46px;border:22px solid #ffffff73;border-radius:50%;transform:rotate(-15deg)}
+.cam-folder-mark:after{content:"";position:absolute;z-index:-1;left:-26px;top:-33px;width:96px;height:96px;border-radius:50%;background:#ffffff79}
+.cam-art-tag{position:absolute;top:9px;left:10px;padding:4px 9px;border-radius:999px;background:#ffffffb0;font-weight:850;font-size:12px;letter-spacing:.025em}
+.cam-art-object{position:absolute;display:block;line-height:1;filter:drop-shadow(0 5px 4px #14284b20);font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.cam-art-main{font-size:68px;right:30%;bottom:13px;transform:rotate(-7deg)}
+.cam-art-left{font-size:38px;left:13%;bottom:14px;transform:rotate(-13deg)}
+.cam-art-right{font-size:38px;right:12%;top:17px;transform:rotate(12deg)}
+.cam-folder-copy,.cam-root-grid .cam-root-copy{padding:0 7px;gap:5px;flex:1}
+.cam-folder-copy strong,.cam-root-grid .cam-root-copy strong{font-size:clamp(15px,1.5vw,20px);font-weight:800;line-height:1.25;color:#14284b}
+.cam-folder-copy small,.cam-root-grid .cam-root-copy small{font-size:13px;color:#51627a;line-height:1.4}
+.cam-folder-arrow{margin:0 5px 3px 0;background:var(--cam-tint);color:var(--cam-accent);border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font-size:18px}
+.cam-root-grid .cam-open{margin-top:auto;color:#214c87;padding-bottom:5px}
+.cam-folder-card[data-cam-nav="gs3Root"]{border-color:#edbc70}
+@media(hover:hover){.cam-folder-card:hover,.cam-root-grid .cam-root-card:hover{transform:translateY(-4px);box-shadow:0 12px 25px #14284b20;border-color:#f0a83b}}
+@media(prefers-reduced-motion:reduce){.cam-folder-card,.cam-root-grid .cam-root-card{transition:none}.cam-folder-card:hover,.cam-root-grid .cam-root-card:hover{transform:none}}
+@media(max-width:1150px){.cam-root-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){.cam-folder-grid,.cam-level-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cam-folder-card,.cam-root-grid .cam-root-card{min-height:212px}}
+@media(max-width:480px){.cam-root-grid,.cam-folder-grid,.cam-level-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cam-folder-card,.cam-root-grid .cam-root-card{padding:7px;min-height:192px;border-radius:15px;gap:9px}.cam-folder-mark,.cam-root-grid .cam-cover{height:105px;flex-basis:105px;border-radius:10px}.cam-art-main{font-size:47px;right:22%;bottom:11px}.cam-art-left{font-size:27px;left:8%;bottom:16px}.cam-art-right{font-size:27px;right:6%;top:14px}.cam-art-tag{font-size:10px;padding:3px 6px;top:6px;left:6px}.cam-folder-copy,.cam-root-grid .cam-root-copy{padding:0 3px}.cam-folder-copy strong,.cam-root-grid .cam-root-copy strong{font-size:14px}.cam-folder-copy small,.cam-root-grid .cam-root-copy small{font-size:12px}.cam-folder-arrow{width:29px;height:29px;font-size:16px}}
+@media(max-width:340px){.cam-root-grid,.cam-folder-grid,.cam-level-grid{grid-template-columns:1fr}}
+</style>
 </body></html>
 
 
