@@ -185,6 +185,7 @@ const cats=[{"id": "prestarters", "name": "Pre-starter", "desc": "Tiếng Anh n�
 {id:'thpt',name:'Global Success 10–12',desc:'Tiếng Anh trung học phổ thông',group:'Giáo trình',symbol:'10+',sub:'THPT',tint:'#ffe1ed',accent:'#b83570'},
 {id:'ielts',name:'IELTS',desc:'Listening · Reading · Writing',group:'IELTS',symbol:'IELTS',sub:'4 SKILLS',tint:'#e2e9fa',accent:'#344d9b'},
 {id:'vocab',name:'Vocabulary',desc:'Từ vựng theo chủ đề',group:'Chuyên đề',symbol:'A–Z',sub:'WORD BANK',tint:'#d9f3e5',accent:'#20815b'}];
+cats.push({id:'grade4',name:'Lớp 4',desc:'Tiếng Anh lớp 4 · Global Success',group:'Giáo trình',symbol:'4',sub:'GRADE 4',tint:'#d7f1e9',accent:'#176449'});
 const mainIds=["prestarters", "starters", "movers", "flyers", "ket", "pet", "grammar"];
 // New secondary-school library categories; retain the older category IDs for existing classes.
 const supplementalIds=['grade6','grade7','grade8','grade9'];
@@ -232,9 +233,9 @@ const MODES=[
 ];
 let selectedCourse='all',selectedMode='unit',vocabIndex=0,vocabOpen=false;
 const TEST_MODE={id:'test',label:'Unit Tests',hint:'Bài kiểm tra, worksheet Vocabulary và Grammar theo Unit',tint:'#e1f1ec',accent:'#19684e'};
-function modesFor(c){if(isSupplemental(c.id))return [{...MODES[0],hint:'Phiếu tương tác theo Unit · có bài nghe'},{...MODES[2],hint:'Flashcards theo Unit · phát âm'},{...MODES[1],hint:'Lý thuyết và ví dụ theo Unit'}];if(['starters','movers','flyers'].includes(c.id))return [{...MODES[0],hint:'Worksheet luyện tập theo Unit'}, {...TEST_MODE,hint:'Bài kiểm tra sau mỗi Unit'}, {...MODES[1],hint:'Chuyên đề ngữ pháp bổ sung'}, {...MODES[2],hint:'Học từ vựng bằng Flashcards'}, MODES[3]];return c.id==='prestarters'?MODES.map(m=>m.id==='vocab'?{...m,hint:'Oxford Phonics World 1 · Flashcards'}:m.id==='grammar'?{...m,hint:'Oxford Phonics World 1 · Test có audio',tint:TEST_MODE.tint,accent:TEST_MODE.accent}:m):MODES}
-function modeTitle(c,m){if(c.id==='starters'&&m==='gs3')return 'Lớp 3 – Global Success';if(isSupplemental(c.id))return {unit:'Bài tập theo từng Unit',vocab:'Từ vựng theo từng Unit',grammar:'Lý thuyết ngữ pháp'}[m]||m;if(m==='as1')return 'Academy Stars 1';if(m==='as2')return 'Academy Stars 2';if(c.id==='prestarters'&&m==='grammar')return 'Test';if(['starters','movers','flyers'].includes(c.id)&&m==='unit')return 'Worksheet theo từng Unit';return c.id==='starters'&&m==='unit'?'Worksheet theo Unit':m==='test'?'Unit Tests':m==='sounds'?'Sounds and Letters':MODES.find(x=>x.id===m)?.label||'Bài tập'}
-function modeItems(id,mode){if(mode==='gs3')return id==='starters'?[...gs3SemesterRows(cats.find(c=>c.id===id),1),...gs3SemesterRows(cats.find(c=>c.id===id),2)]:[];if(isSupplemental(id))return worksheets.filter(w=>w.cat===id&&(w.section||'unit')===mode);if(mode==='as1'||mode==='as2')return asBookItems(id,mode);if(['starters','movers','flyers'].includes(id)){if(mode==='unit'||mode==='test')return asSectionRows(id,mode==='test'?'test':'worksheet').filter(w=>mode!=='unit'||id!=='starters'||![1,2].includes(Number(w.gs3Semester)));return worksheets.filter(w=>w.cat===id&&!asBook(w)&&(mode==='vocab'&&id==='starters'?!!w.flash:w.section===mode));}return worksheets.filter(w=>w.cat===id&&(id==='prestarters'&&mode==='vocab'?!!w.flash:w.section===mode))}
+function modesFor(c){if(c.id==='grade4')return [{...MODES[0],id:'gs4',label:'Bài tập theo từng Unit Global Success',hint:'Học kỳ I và II · Unit 1–20'}];if(isSupplemental(c.id))return [{...MODES[0],hint:'Phiếu tương tác theo Unit · có bài nghe'},{...MODES[2],hint:'Flashcards theo Unit · phát âm'},{...MODES[1],hint:'Lý thuyết và ví dụ theo Unit'}];if(['starters','movers','flyers'].includes(c.id))return [{...MODES[0],hint:'Worksheet luyện tập theo Unit'}, {...TEST_MODE,hint:'Bài kiểm tra sau mỗi Unit'}, {...MODES[1],hint:'Chuyên đề ngữ pháp bổ sung'}, {...MODES[2],hint:'Học từ vựng bằng Flashcards'}, MODES[3]];return c.id==='prestarters'?MODES.map(m=>m.id==='vocab'?{...m,hint:'Oxford Phonics World 1 · Flashcards'}:m.id==='grammar'?{...m,hint:'Oxford Phonics World 1 · Test có audio',tint:TEST_MODE.tint,accent:TEST_MODE.accent}:m):MODES}
+function modeTitle(c,m){if(c.id==='grade4'&&m==='gs4')return 'Bài tập theo từng Unit Global Success';if(c.id==='starters'&&m==='gs3')return 'Lớp 3 – Global Success';if(isSupplemental(c.id))return {unit:'Bài tập theo từng Unit',vocab:'Từ vựng theo từng Unit',grammar:'Lý thuyết ngữ pháp'}[m]||m;if(m==='as1')return 'Academy Stars 1';if(m==='as2')return 'Academy Stars 2';if(c.id==='prestarters'&&m==='grammar')return 'Test';if(['starters','movers','flyers'].includes(c.id)&&m==='unit')return 'Worksheet theo từng Unit';return c.id==='starters'&&m==='unit'?'Worksheet theo Unit':m==='test'?'Unit Tests':m==='sounds'?'Sounds and Letters':MODES.find(x=>x.id===m)?.label||'Bài tập'}
+function modeItems(id,mode){if(mode==='gs4')return id==='grade4'?worksheets.filter(w=>/^gs4-hk[12]-/.test(w.id)):[];if(mode==='gs3')return id==='starters'?[...gs3SemesterRows(cats.find(c=>c.id===id),1),...gs3SemesterRows(cats.find(c=>c.id===id),2)]:[];if(isSupplemental(id))return worksheets.filter(w=>w.cat===id&&(w.section||'unit')===mode);if(mode==='as1'||mode==='as2')return asBookItems(id,mode);if(['starters','movers','flyers'].includes(id)){if(mode==='unit'||mode==='test')return asSectionRows(id,mode==='test'?'test':'worksheet').filter(w=>mode!=='unit'||id!=='starters'||![1,2].includes(Number(w.gs3Semester)));return worksheets.filter(w=>w.cat===id&&!asBook(w)&&(mode==='vocab'&&id==='starters'?!!w.flash:w.section===mode));}return worksheets.filter(w=>w.cat===id&&(id==='prestarters'&&mode==='vocab'?!!w.flash:w.section===mode))}
 function numMode(id,mode){return modeItems(id,mode).length}
 function modeCount(c,m){if(c.id==='starters'&&m.id==='gs3')return 'Học kỳ I và II · Unit 1–20';const ws=modeItems(c.id,m.id);if(isSupplemental(c.id))return m.id==='unit'&&versionedSupplemental(c.id)?'2 phiên bản':ws.length?ws.length+' nội dung':'Chưa có học liệu';if(['starters','movers','flyers'].includes(c.id)&&['unit','test'].includes(m.id))return ws.length+(m.id==='test'?' bài Test':' worksheet');if(['as1','as2'].includes(m.id))return ws.filter(w=>!isUnitTest(w)).length+' worksheet · '+ws.filter(isUnitTest).length+' test';if(c.id==='prestarters'&&m.id==='unit')return '16 Unit · 4 Review';if(c.id==='prestarters'&&m.id==='grammar')return ws.filter(isOpwTest).length+' bài Test · có audio';if(c.id==='starters'&&m.id==='unit'){const g=ws.filter(w=>w.grade2Book);return g.filter(w=>w.unit.startsWith('Unit')).length+' Unit · '+g.filter(w=>w.unit.startsWith('Review')).length+' Review';}if(c.id==='starters'&&m.id==='test'){const t=ws.filter(isUnitTest).length,b=ws.filter(isWorkbook).length;return t+' bài Test · '+b+' worksheet'+(ws.length-t-b?' · '+(ws.length-t-b)+' phiếu mẫu':'')}if(c.id==='prestarters'&&m.id==='vocab')return ws.filter(w=>w.opw).length+' Unit · '+ws.filter(w=>w.opw).reduce((n,w)=>n+w.flash.length,0)+' thẻ';if(c.id==='starters'&&m.id==='vocab')return ws.length+' bộ flashcard';return ws.length+' nội dung'}
 function sectionCard(c,m){
@@ -524,6 +525,7 @@ function opwTestAudio(a){return a.audio?'<div class="opw-hear"><strong>🔊 Trac
 
 function category(){
  const c=cats.find(c=>c.id===courseId);if(!c)return route('library');
+ if(c.id==='grade4'&&selectedMode==='gs4')return window.GlobalSuccess4Live.root(c);
  if(c.id==='starters'&&selectedMode==='gs3')return gs3RootCatalog(c);
  if(isSupplemental(c.id))return supplementalCatalog(c,selectedMode);
  if(['starters','movers','flyers'].includes(c.id)&&['unit','test'].includes(selectedMode))return asSectionCatalog(c,selectedMode==='test'?'test':'worksheet');if(['starters','movers','flyers'].includes(c.id)&&['as1','as2'].includes(selectedMode))return asBookCatalog(c,selectedMode,'worksheet');
@@ -958,7 +960,7 @@ const catForProgram=p=>cats.find(c=>c.name===p)?.id;
 function assignmentSource(w){if(versionedSupplemental(w.cat)&&(w.section||'unit')==='unit')return String(supplementalVersion(w));if(asBook(w)==='as2')return isUnitTest(w)?'as2test':'as2worksheet';if(asBook(w)==='as1')return isUnitTest(w)?'as1test':'as1worksheet';if(['starters','movers'].includes(w.cat)&&!isUnitTest(w)&&['unit','test','sounds'].includes(w.section))return 'unit';const mode=w.section||'unit';return mode==='test'||(w.cat==='prestarters'&&mode==='grammar')?'test':mode;}
 function assignmentSourceLabel(source){return {'1':'Phiên bản 1','2':'Phiên bản 2',as2test:'Academy Stars 2 · Test',as2worksheet:'Academy Stars 2 · Worksheet',as1test:'Academy Stars 1 · Test',as1worksheet:'Academy Stars 1 · Worksheet',unit:'Bài tập theo Unit',test:'Test / Bài kiểm tra',grammar:'Ngữ pháp',vocab:'Từ vựng',sounds:'Sounds and Letters'}[source]||'Bài tập';}
 function availableAssignments(cat){return worksheets.filter(w=>w.cat===cat&&Array.isArray(w.stations)&&numQ(w)>0).sort((a,b)=>bulkUnitSort(bulkUnitLabel(a),bulkUnitLabel(b))||a.title.localeCompare(b.title,'vi'));}
-const bulkEnsureCatalog=async cat=>{if(!cat)throw Error('Không tìm thấy chương trình của lớp.');if(isSupplemental(cat))await window.haliEnsureGrade69(cat,true);if(cat==='starters'&&window.StartersBooksLoadAll)await window.StartersBooksLoadAll();if(cat==='movers'&&window.MoversBooksLoadAll)await window.MoversBooksLoadAll();if(cat==='flyers'&&window.FlyersBooksLoadAll)await window.FlyersBooksLoadAll();};
+const bulkEnsureCatalog=async cat=>{if(cat==='grade4'&&window.GlobalSuccess4Live)await window.GlobalSuccess4Live.loadAll();if(!cat)throw Error('Không tìm thấy chương trình của lớp.');if(isSupplemental(cat))await window.haliEnsureGrade69(cat,true);if(cat==='starters'&&window.StartersBooksLoadAll)await window.StartersBooksLoadAll();if(cat==='movers'&&window.MoversBooksLoadAll)await window.MoversBooksLoadAll();if(cat==='flyers'&&window.FlyersBooksLoadAll)await window.FlyersBooksLoadAll();};
 const bulkSources=(cat,types)=>types;
 const bulkDefaultSource=(cat,types)=>cat==='starters'&&types.includes('as1worksheet')?'as1worksheet':cat==='movers'&&types.includes('as2worksheet')?'as2worksheet':'all';
 
@@ -1511,6 +1513,9 @@ function camLevelCard(id){
 }
 function schoolsRootCard(){return camFolderCard('schools','English for Schools','KET · PET · FCE','A2–B2','#ffe4b6','#8a4a0c')}
 function supplementalRootCard(){return camFolderCard('extraRoot','Tài liệu bổ trợ','Lớp 6 · Lớp 7 · Lớp 8 · Lớp 9','6–9','#e0f0e8','#28694e')}
+function gs4LibraryCard(){return camFolderCard('gs4Root','Lớp 4 – Global Success','Tiếng Anh lớp 4 · Học kỳ I & II','GRADE 4','#d7f1e9','#176449')}
+function gs4LibraryMatches(q){return !q||camNormalized('Lớp 4 Global Success 4 Tiếng Anh 4 Học kỳ I II Unit 1–20').includes(q)||worksheets.some(w=>w.gs4Semester&&camNormalized(w.title+' '+w.unit).includes(q))}
+function gs4SemesterLibraryCards(q){return [1,2].filter(x=>!q||gs4LibraryMatches(q)||camNormalized('Học kỳ '+(x===1?'I':'II')+' Unit '+(x===1?'1–10':'11–20')).includes(q)).map(x=>camFolderCard('gs4sem'+x,'Học kỳ '+(x===1?'I':'II'),x===1?'Unit 1–10':'Unit 11–20','HK '+(x===1?'I':'II'),'#d7f1e9','#176449')).join('')}
 function gs3LibraryCard(){return camFolderCard('gs3Root','Lớp 3 – Global Success','Tiếng Anh lớp 3 · Học kỳ I & II','GRADE 3','#ffe8bf','#934b13')}
 function gs3LibraryMatches(q){return !q||camNormalized('Lớp 3 Global Success 3 Tiếng Anh 3 Học kỳ I II Unit 1–20').includes(q)||worksheets.some(w=>w.gs3Semester&&camNormalized(w.title+' '+w.unit).includes(q))}
 function gs3SemesterLibraryCards(q){const sems=[{id:'gs3sem1',name:'Học kỳ I',desc:'Unit 1–10',mark:'HK I',tint:'#e3f1ff',accent:'#255286'},{id:'gs3sem2',name:'Học kỳ II',desc:'Unit 11–20',mark:'HK II',tint:'#fff0c7',accent:'#8a530b'}];return sems.filter(x=>!q||camNormalized(x.name+' '+x.desc).includes(q)||gs3LibraryMatches(q)).map(x=>camFolderCard(x.id,x.name,x.desc,x.mark,x.tint,x.accent)).join('')}
@@ -1521,9 +1526,10 @@ courseGroups=function(){
   const matched=!q||camNormalized('Cambridge English Young Learners YLE').includes(q)||camCourseIds.some(id=>camMatchesCourse(id,q));
   const schoolMatch=camMatchesGroup(schoolsGroup,q);
   const extraMatch=!q||camNormalized('Tài liệu bổ trợ Tiếng Anh THCS Global Success').includes(q)||supplementalIds.some(id=>camMatchesCourse(id,q));
-  const gsMatch=gs3LibraryMatches(q);
-  return matched||schoolMatch||extraMatch||gsMatch?'<div class="cam-root-grid">'+(matched?camRootCard():'')+(schoolMatch?schoolsRootCard():'')+(gsMatch?gs3LibraryCard():'')+(extraMatch?supplementalRootCard():'')+'</div>':camEmpty();
+  const gsMatch=gs3LibraryMatches(q),gs4Match=gs4LibraryMatches(q);
+  return matched||schoolMatch||extraMatch||gsMatch||gs4Match?'<div class="cam-root-grid">'+(matched?camRootCard():'')+(schoolMatch?schoolsRootCard():'')+(gsMatch?gs3LibraryCard():'')+(gs4Match?gs4LibraryCard():'')+(extraMatch?supplementalRootCard():'')+'</div>':camEmpty();
  }
+ if(selectedCourse==='gs4'){const cards=gs4SemesterLibraryCards(q);return cards?'<div class="cam-folder-grid cam-level-grid">'+cards+'</div>':camEmpty();}
  if(selectedCourse==='gs3'){const cards=gs3SemesterLibraryCards(q);return cards?'<div class="cam-folder-grid cam-level-grid">'+cards+'</div>':camEmpty();}
  if(selectedCourse==='schools'){
   const ids=schoolCourseIds.filter(id=>camMatchesCourse(id,q));
@@ -1549,8 +1555,8 @@ courseGroups=function(){
  return camOldGroups();
 };
 gradeTabs=function(){
- const root=selectedCourse==='gs3'?'gs3':schoolInLibrary()?'schools':camInLibrary()?'cambridge':isSupplemental(selectedCourse)||selectedCourse==='extra'?'extra':'all';
- const tabs='<div class="class-tabs" aria-label="Chọn chương trình">'+[{id:'all',name:'Tất cả'},{id:'cambridge',name:'Cambridge English'},{id:'schools',name:'English for Schools'},{id:'gs3',name:'Lớp 3 – Global Success'},{id:'extra',name:'Tài liệu bổ trợ'}].map(c=>'<button type="button" class="class-tab '+(root===c.id?'active':'')+'" data-select-course="'+c.id+'" aria-pressed="'+(root===c.id)+'">'+esc(c.name)+'</button>').join('')+'</div>';
+ const root=selectedCourse==='gs4'?'gs4':selectedCourse==='gs3'?'gs3':schoolInLibrary()?'schools':camInLibrary()?'cambridge':isSupplemental(selectedCourse)||selectedCourse==='extra'?'extra':'all';
+ const tabs='<div class="class-tabs" aria-label="Chọn chương trình">'+[{id:'all',name:'Tất cả'},{id:'cambridge',name:'Cambridge English'},{id:'schools',name:'English for Schools'},{id:'gs3',name:'Lớp 3 – Global Success'},{id:'gs4',name:'Lớp 4 – Global Success'},{id:'extra',name:'Tài liệu bổ trợ'}].map(c=>'<button type="button" class="class-tab '+(root===c.id?'active':'')+'" data-select-course="'+c.id+'" aria-pressed="'+(root===c.id)+'">'+esc(c.name)+'</button>').join('')+'</div>';
  const crumb=(key,label,active)=>active?'<span aria-current="page">'+esc(label)+'</span>':'<button type="button" class="cam-crumb-button" data-cam-nav="'+key+'">'+esc(label)+'</button>';
  const breadcrumb=items=>'<nav class="cam-breadcrumb" aria-label="Đường dẫn thư viện">'+items.join('<span aria-hidden="true">/</span>')+'</nav>';
  if(isSupplemental(selectedCourse)){
@@ -1569,7 +1575,8 @@ library=function(){
  if(isSupplemental(selectedCourse)&&!window.haliCanOpenSupplement?.(selectedCourse))selectedCourse='extra';
  camOldLibrary();
  const h=app.querySelector('.library-searchbar h2'),p=app.querySelector('.library-searchbar p'),input=app.querySelector('#search');
- if(h&&selectedCourse==='gs3'){h.textContent='Lớp 3 – Global Success';if(p)p.textContent='Chọn học kỳ để luyện tập theo từng Unit.';if(input)input.placeholder='Tìm học kỳ, Unit...';}
+ if(h&&selectedCourse==='gs4'){h.textContent='Lớp 4 – Global Success';if(p)p.textContent='Chọn học kỳ để luyện tập theo từng Unit.';if(input)input.placeholder='Tìm học kỳ, Unit...';}
+ else if(h&&selectedCourse==='gs3'){h.textContent='Lớp 3 – Global Success';if(p)p.textContent='Chọn học kỳ để luyện tập theo từng Unit.';if(input)input.placeholder='Tìm học kỳ, Unit...';}
  else if(h&&schoolInLibrary()){
   h.textContent=selectedCourse==='schools'?'English for Schools':camLevelLabels[selectedCourse];
   if(p)p.textContent=selectedCourse==='schools'?'Chọn cấp độ KET, PET hoặc FCE.':'Chọn nội dung luyện tập.';
@@ -1590,6 +1597,12 @@ library=function(){
  }
 };
 function camNavigate(key,checked=false){
+ if(key==='gs4Root'){selectedCourse='gs4';camFolder='';query='';return route('library');}
+ if(key==='gs4sem1'||key==='gs4sem2'){
+  if(!isStaff()){if(window.haliCodeMember()){toast('Mở bài tập được giáo viên giao cho lớp của em.');route('classInbox')}else route('haliStudentLogin');return;}
+  if(!window.haliCanOpenCode?.('grade4','gs4')){toast('Giáo viên chưa được phân quyền chương trình Lớp 4.');return;}
+  selectedCourse='gs4';camFolder='';query='';courseId='grade4';selectedMode='gs4';return window.GlobalSuccess4Live.semester(cats.find(c=>c.id==='grade4'),0,key==='gs4sem2'?2:1);
+ }
  if(key==='gs3sem1'||key==='gs3sem2'){
   if(!isStaff()){if(window.haliCodeMember()){toast('Mở bài tập được giáo viên giao cho lớp của em.');route('classInbox')}else route('haliStudentLogin');return;}
   if(!isAdmin()&&!checked){const screen=current;refreshStaff().then(()=>{if(current===screen&&selectedCourse==='gs3')camNavigate(key,true)}).catch(showError);return;}
@@ -1965,7 +1978,7 @@ intro=function(){
  if(!form||!w?.assigned||w.preview)return;
  const oldSubmit=form.onsubmit,btn=form.querySelector('button[type=submit]'),nameField=form.querySelector('[name=name]');
  const enrolledName=window.haliCodeName?.(w.cid);if(enrolledName){nameField.value=enrolledName;nameField.readOnly=true;}else if(w.haliPreviousName){nameField.value=w.haliPreviousName;nameField.readOnly=true;}
- form.insertAdjacentHTML('afterbegin','<div class="notice integrity-notice"><strong>Quy định bài làm</strong><p>Không sao chép, dán, chuyển tab, đóng trang hoặc rời ứng dụng. Khi phát hiện rời bài, hệ thống khóa bài và ghi nhận để giáo viên kiểm tra. Không tải lại trang trong khi làm bài.</p></div>');
+ form.insertAdjacentHTML('afterbegin','<div class="notice integrity-notice"><strong>Quy định bài làm</strong><p>Không sao chép hoặc dán nội dung. Khi em rời tab hoặc chuyển cửa sổ/ứng dụng, hệ thống chỉ cảnh báo và ghi nhận gửi giáo viên; em vẫn tiếp tục làm bài. Không đóng hoặc tải lại trang trong khi làm bài.</p></div>');
  form.onsubmit=async e=>{
   e.preventDefault();if(haliStarting||btn.disabled||current!=='intro'||active!==w)return;
   const name=String(nameField.value||'').trim(),className=w.className,uid=auth.currentUser?.uid;
@@ -1984,7 +1997,7 @@ intro=function(){
     tx.set(ref,body);
    });
    haliIntegrity={cid:w.cid,aid:w.id,uid,sid,runId,name,className,title:w.title,running:true,reason:''};
-   if(current!=='intro'||active!==w||!form.isConnected||auth.currentUser?.uid!==uid||document.hidden||haliLeftWhileStarting){await haliFlag('interrupted');return;}
+   if(current!=='intro'||active!==w||!form.isConnected||auth.currentUser?.uid!==uid||haliLeftWhileStarting){await haliFlag('interrupted');return;}
    // Keep the original renderer and existing draft/answer model.
    oldSubmit.call(form,{preventDefault(){},target:form});
   }catch(err){console.error(err);if(current==='intro'&&active===w){toast('Không thể bắt đầu. Kiểm tra kết nối, hạn nộp hoặc hỏi giáo viên mở lại.');}}
@@ -1995,7 +2008,7 @@ const haliIntegrityQuizBase=quiz;
 quiz=function(){
  if(active?.assigned&&!active.preview&&!haliIntegrity?.running)return route('haliLocked');
  haliIntegrityQuizBase();
- if(haliExamActive()){app.classList.add('exam-protected');app.insertAdjacentHTML('afterbegin','<div class="notice integrity-notice">Đang làm bài được giao: không rời trang, sao chép hoặc dán. Vi phạm sẽ khóa bài.</div>');}
+ if(haliExamActive()){app.classList.add('exam-protected');app.insertAdjacentHTML('afterbegin','<div class="notice integrity-notice">Đang làm bài được giao: không sao chép/dán. Rời tab hoặc cửa sổ sẽ được ghi nhận gửi giáo viên; em vẫn tiếp tục khi quay lại.</div>');}
  else app.classList.remove('exam-protected');
 };
 const haliIntegrityRenderBase=render;
@@ -2013,9 +2026,9 @@ for(const event of ['copy','cut','paste','contextmenu','dragstart','drop','selec
 }
 document.addEventListener('beforeinput',e=>{if(haliExamActive()&&/insertFromPaste|insertFromDrop/.test(e.inputType||''))e.preventDefault();},true);
 document.addEventListener('keydown',e=>{if(haliExamActive()&&(e.ctrlKey||e.metaKey)&&['c','v','x','a'].includes(e.key.toLowerCase())){e.preventDefault();toast('Không được sao chép / dán trong bài được giao.');}},true);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(haliStarting)haliLeftWhileStarting=true;if(haliExamActive())void haliFlag('hidden');}});
+/* Tab/window departure is report-only: see hali-tab-awareness.js. */
 window.addEventListener('pagehide',()=>{if(haliStarting)haliLeftWhileStarting=true;if(haliExamActive())void haliFlag('pagehide');});
-window.addEventListener('blur',()=>{if(haliExamActive()&&!('ontouchstart' in window)&&!haliConfirming)void haliFlag('blur');});
+/* The reporting listener handles window blur without locking attempts. */
 window.addEventListener('beforeunload',e=>{if(haliExamActive()){void haliFlag('pagehide');e.preventDefault();e.returnValue='';}});
 /* Teacher-only attempt and retained violation history. */
 const haliIntegrityClassBase=classDetail;
@@ -2038,7 +2051,8 @@ async function haliTeacherAttempts(cid,aid){
   const rows=attempts.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'vi'));
   const logs=violations.docs.map(d=>d.data()).sort((a,b)=>(b.flaggedAt?.seconds||0)-(a.flaggedAt?.seconds||0));
   const time=v=>v?.toDate?new Date(v.toDate()).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'';
-  out.innerHTML='<div class="panel"><h2>'+esc(a.title)+' — Phiên làm bài</h2><p>'+rows.length+' phiên · '+rows.filter(r=>r.status==='submitted').length+' đã nộp · '+rows.filter(r=>r.status==='locked').length+' đang khóa</p>'+(rows.length?'<div class="table-scroll"><table><thead><tr><th>Học sinh</th><th>Trạng thái</th><th>Lý do / thời gian</th><th>Thao tác</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(haliStatusLabel(r.status))+'</td><td>'+esc(r.reason?haliReasonLabel(r.reason):'')+' '+esc(time(r.flaggedAt))+'</td><td>'+(['locked','inProgress','closed'].includes(r.status)?'<button class="btn light small" data-hali-reopen="'+esc(r.id)+'">Mở lại</button>':'')+'</td></tr>').join('')+'</tbody></table></div>':'<p>Chưa có phiên làm bài theo quy tắc mới.</p>')+'<h3>Lịch sử rời bài</h3>'+(logs.length?'<div class="table-scroll"><table><thead><tr><th>Học sinh</th><th>Lý do</th><th>Thời gian</th></tr></thead><tbody>'+logs.map(l=>'<tr><td>'+esc(l.name)+'</td><td>'+esc(haliReasonLabel(l.reason))+'</td><td>'+esc(time(l.flaggedAt))+'</td></tr>').join('')+'</tbody></table></div>':'<p>Chưa ghi nhận vi phạm.</p>')+'</div>';
+  const duration=l=>l.reportOnly!==true?'—':Number.isSafeInteger(l.durationMs)&&l.durationMs>=0&&l.durationMs<=604800000?(l.durationMs<1000?'Dưới 1 giây':Math.floor(l.durationMs/60000)+' phút '+Math.floor(l.durationMs%60000/1000)+' giây'):'Chưa có thời lượng';
+  out.innerHTML='<div class="panel"><h2>'+esc(a.title)+' — Phiên làm bài</h2><p>'+rows.length+' phiên · '+rows.filter(r=>r.status==='submitted').length+' đã nộp · '+rows.filter(r=>r.status==='locked').length+' đang khóa</p>'+(rows.length?'<div class="table-scroll"><table><thead><tr><th>Học sinh</th><th>Trạng thái</th><th>Lý do / thời gian</th><th>Thao tác</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(haliStatusLabel(r.status))+'</td><td>'+esc(r.reason?haliReasonLabel(r.reason):'')+' '+esc(time(r.flaggedAt))+'</td><td>'+(['locked','inProgress','closed'].includes(r.status)?'<button class="btn light small" data-hali-reopen="'+esc(r.id)+'">Mở lại</button>':'')+'</td></tr>').join('')+'</tbody></table></div>':'<p>Chưa có phiên làm bài theo quy tắc mới.</p>')+'<h3>Lịch sử rời bài</h3><p class="muted">Rời tab/cửa sổ chỉ ghi nhận, không tự khóa bài.</p>'+(logs.length?'<div class="table-scroll"><table><thead><tr><th>Học sinh</th><th>Lý do</th><th>Thời điểm</th><th>Thời lượng</th><th>Trạng thái</th></tr></thead><tbody>'+logs.map(l=>'<tr><td>'+esc(l.name)+'</td><td>'+esc(haliReasonLabel(l.reason))+'</td><td>'+esc(time(l.flaggedAt))+'</td><td>'+esc(duration(l))+'</td><td>'+esc(l.reportOnly===true?'Chỉ cảnh báo':'Lịch sử khóa bài')+'</td></tr>').join('')+'</tbody></table></div>':'<p>Chưa ghi nhận vi phạm.</p>')+'</div>';
   out.querySelectorAll('[data-hali-reopen]').forEach(b=>b.onclick=async()=>{
    if(!live()||!confirm('Mở lại để học sinh làm bài từ đầu? Hạn nộp và quyền lớp vẫn áp dụng.'))return;
    b.disabled=true;try{await api.updateDoc(haliAttemptRef(cid,aid,b.dataset.haliReopen),{status:'ready',unlockedAt:api.serverTimestamp()});if(live()){toast('Đã mở lại bài.');await haliTeacherAttempts(cid,aid);}}catch(e){showError(e);b.disabled=false;}
@@ -2230,7 +2244,7 @@ quiz=function(){
  if(w.assigned&&!w.preview&&deadlineExpired(w))return closeExpiredTask();
  const v2=version(w)===2,s=w.stations[station],done=draft.checked[station],all=draft.checked.every(Boolean);
  app.innerHTML='<div class="page-heading"><h1>'+esc(w.title)+'</h1><p>'+esc(draft.name)+' · '+esc(draft.className)+'</p></div><section class="panel quiz-main"><span class="tag">'+(v2?'Phiên bản 2':'Trạm '+(station+1)+' / '+w.stations.length)+'</span><h2>'+esc(s.name||s.title||'')+'</h2>'+media(s)+s.questions.map((q,j)=>'<div class="question"><p>'+(/^\s*\d+[.)]/.test(q.q)?'':(j+1)+'. ')+fmt(q.q)+(q.manual?' <span class="tag">Giáo viên chấm</span>':'')+'</p>'+(q.images||[]).map(src=>'<figure class="g69-image"><img src="'+esc(src)+'" alt="Hình câu"></figure>').join('')+questionInput(q,j,draft.answers[station][j],done)+(done&&!v2?'<p>'+((correct(q,draft.answers[station][j]))?'✓ Đúng':'✗ Chưa đúng')+' · Đáp án: '+esc(q.a)+'</p>':'')+'</div>').join('')+'<div class="submit-row"><span id="g69Progress"></span>'+(!done&&!v2?'<button class="btn green" id="g69Check">Kiểm tra đáp án</button>':'')+(done&&!v2&&station<w.stations.length-1?'<button class="btn light" id="g69NextStation">Trạm tiếp theo →</button>':'')+((v2||all)?'<button id="g69Submit" class="btn yellow">Nộp bài cho giáo viên</button>':'')+'</div></section>';
- if(haliExamActive()){app.classList.add('exam-protected');app.insertAdjacentHTML('afterbegin','<div class="notice integrity-notice">Đang làm bài được giao: không rời trang, sao chép hoặc dán. Vi phạm sẽ khóa bài.</div>')}else app.classList.remove('exam-protected');
+ if(haliExamActive()){app.classList.add('exam-protected');app.insertAdjacentHTML('afterbegin','<div class="notice integrity-notice">Đang làm bài được giao: không sao chép/dán. Rời tab hoặc cửa sổ sẽ được ghi nhận gửi giáo viên; em vẫn tiếp tục khi quay lại.</div>')}else app.classList.remove('exam-protected');
  const progress=app.querySelector('#g69Progress'),btn=app.querySelector('#g69Check')||app.querySelector('#g69Submit'),complete=()=>draft.answers[station].every(v=>String(v||'').trim());const refresh=()=>{progress.textContent=draft.answers[station].filter(v=>String(v||'').trim()).length+'/'+s.questions.length+' câu đã trả lời';if(btn)btn.disabled=!complete()};
  app.querySelectorAll('[data-g69-answer]').forEach(el=>el.addEventListener(el.type==='radio'||el.tagName==='SELECT'?'change':'input',()=>{draft.answers[station][+el.dataset.g69Answer]=el.value;refresh()}));refresh();
  app.querySelector('#g69Check')?.addEventListener('click',()=>{if(!complete()||draft.checked[station])return;draft.checked[station]=true;quiz()});app.querySelector('#g69NextStation')?.addEventListener('click',()=>{station++;quiz()});
@@ -2431,6 +2445,10 @@ const prevDetail=classDetail;classDetail=function(){prevDetail();const c=getClas
 <script src="global-success3-live.js?v=20261227-gs3hk2"></script>
 <script src="academy-activity-digital.js?v=20261228-ref2"></script>
 <script src="academy-digitized-store.js?v=20261227-dig1"></script>
+<script src="global-success4-config.js?v=20261229-hali1"></script>
+<script src="global-success4-preview.js?v=20261229-hali1"></script>
+<script src="global-success4-live.js?v=20261229-hali1"></script>
+<script src="hali-tab-awareness.js?v=20261229-allclasses"></script>
 <script>
 /* Worksheet UX: keep the original exercise context next to answers. No data/rules changes. */
 (()=>{
