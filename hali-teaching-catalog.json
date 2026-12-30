@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "description": "Kho bài giảng HALI. Chỉ nhập bài đã nghiệm thu; không đưa nội dung PPT hoặc liên kết công khai vào kho GitHub. URL phải trỏ đến tài liệu Drive/Slides đã giới hạn quyền người xem.",
+  "programs": [
+    {
+      "id": "kindy",
+      "title": "Kindy",
+      "children": [
+        {
+          "id": "kindy1",
+          "title": "Super Safari 1",
+          "program": "Super Safari 1",
+          "groupBy": "day",
+          "lessons": []
+        },
+        {
+          "id": "kindy2",
+          "title": "Super Safari 2",
+          "program": "Super Safari 2",
+          "groupBy": "day",
+          "lessons": []
+        }
+      ]
+    },
+    {
+      "id": "prestarters",
+      "title": "Pre-starter",
+      "program": "Pre-starter",
+      "groupBy": "unit",
+      "lessons": []
+    },
+    {
+      "id": "starters",
+      "title": "Starters",
+      "program": "Starters",
+      "groupBy": "unit",
+      "lessons": []
+    },
+    {
+      "id": "movers",
+      "title": "Movers",
+      "program": "Movers",
+      "groupBy": "unit",
+      "lessons": []
+    },
+    {
+      "id": "flyers",
+      "title": "Flyers",
+      "program": "Flyers",
+      "groupBy": "unit",
+      "lessons": []
+    },
+    {
+      "id": "ket",
+      "title": "KET",
+      "program": "KET",
+      "groupBy": "unit",
+      "lessons": []
+    },
+    {
+      "id": "pet",
+      "title": "PET",
+      "program": "PET",
+      "groupBy": "unit",
+      "lessons": []
+    }
+  ],
+  "lessonFields": {
+    "id": "unique-id",
+    "title": "Tên bài giảng",
+    "group": "Day 01 hoặc Unit 01",
+    "order": 1,
+    "url": "Liên kết tài liệu giới hạn quyền giáo viên (Google Drive/Slides)",
+    "type": "PPTX"
+  }
+}
