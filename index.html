@@ -165,7 +165,7 @@
 <nav class="staff-nav" aria-label="Khu vực quản trị" data-staff hidden>
 <details class="hali-task-folder" data-hali-folder="students"><summary>Quản lý học sinh</summary><div class="hali-task-items"><button type="button" data-page="studentDirectory">Danh sách &amp; mã truy cập</button><button type="button" data-page="studentStudy">Hồ sơ &amp; tự học</button><button type="button" data-page="unitReport">Báo cáo Unit &amp; nhắc hạn</button></div></details>
 <details class="hali-task-folder" data-hali-folder="classes"><summary>Quản lý lớp học</summary><div class="hali-task-items"><button type="button" data-page="classes">Danh sách &amp; tạo lớp</button><button type="button" data-page="dashboard">Kết quả &amp; báo cáo lớp</button><button type="button" data-page="builder">＋ Tạo phiếu bài tập</button></div></details>
-<details class="hali-task-folder" data-hali-folder="teachers" data-admin hidden><summary>Quản lý giáo viên</summary><div class="hali-task-items"><button type="button" data-page="teachers" data-admin hidden>Danh sách &amp; phân quyền</button></div></details>
+<details class="hali-task-folder" data-hali-folder="teachers"><summary>Quản lý giáo viên</summary><div class="hali-task-items"><button type="button" data-page="teachers" data-admin hidden>Danh sách &amp; phân quyền</button><button type="button" data-page="teachingLibrary">Bài giảng điện tử</button></div></details>
 </nav>
 <span id="crumb" hidden>Thư viện bài tập</span><main id="app" tabindex="-1"><section class="panel" role="status"><h2>Đang tải thư viện bài tập…</h2><p>Nếu trang không tự mở, vui lòng tải lại.</p><noscript><p>Vui lòng bật JavaScript để sử dụng phiếu bài tập.</p></noscript></section></main><footer>© HALI Language Center <span>•</span> Hệ thống học tập trực tuyến</footer></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -2607,6 +2607,7 @@ new MutationObserver(schedule).observe(root,{childList:true});schedule();
 </script>
 <script src="hali-student-management.js?v=20261230-hali1"></script>
 <script src="hali-study-session-tracker.js?v=20261230-hali1"></script>
+<script src="hali-teaching-library.js?v=20261230-hali1"></script>
 </body></html>
 
 
