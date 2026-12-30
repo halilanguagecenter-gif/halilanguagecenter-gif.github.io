@@ -1,0 +1,68 @@
+// HALI — BỔ SUNG nhật ký tự học học sinh.
+// Dán nguyên khối này VÀO BÊN TRONG match /databases/{database}/documents { ... }.
+// Không thay thế toàn bộ rules hiện có; không sửa quyền bài tập, mã truy cập hoặc kết quả cũ.
+match /classes/{cid}/students/{sid}/studySessions/{sessionId} {
+  function hmClass() {
+    return get(/databases/$(database)/documents/classes/$(cid)).data;
+  }
+  function hmManager() {
+    return request.auth != null
+      && request.auth.token.email_verified == true
+      && request.auth.token.firebase.sign_in_provider == 'google.com'
+      && (request.auth.token.email in ['ngocminhhp@gmail.com','halilanguagecenter@gmail.com']
+        || (get(/databases/$(database)/documents/teachers/$(request.auth.token.email)).data.active == true
+          && request.auth.token.email in hmClass().teacherEmails));
+  }
+  function hmCodeId() {
+    return get(/databases/$(database)/documents/haliStudentSessions/$(request.auth.uid)).data.codeId;
+  }
+  function hmInvite() {
+    return get(/databases/$(database)/documents/haliStudentInvites/$(hmCodeId())).data;
+  }
+  function hmMember(program) {
+    let i = hmInvite();
+    let s = get(/databases/$(database)/documents/classes/$(cid)/students/$(sid)).data;
+    let c = hmClass();
+    return request.auth != null
+      && request.auth.token.firebase.sign_in_provider == 'anonymous'
+      && i.claimedUid == request.auth.uid && i.classId == cid && i.studentId == sid
+      && i.program == program && c.program == program && c.active == true
+      && !c.get('archived', false) && s.active == true
+      && s.accessId == hmCodeId();
+  }
+  function hmShape(d) {
+    return d.keys().hasOnly(['program','kind','topic','ownerUid','startedAt','lastSeenAt',
+      'activeSeconds','status','endedAt','reason'])
+      && d.keys().hasAll(['program','kind','topic','ownerUid','startedAt','lastSeenAt',
+      'activeSeconds','status','endedAt','reason'])
+      && d.program is string && d.program.size() > 0 && d.program.size() <= 100
+      && d.kind in ['vocab','grammar']
+      && d.topic is string && d.topic.size() > 0 && d.topic.size() <= 180
+      && d.ownerUid == request.auth.uid
+      && d.startedAt is timestamp && d.lastSeenAt == request.time
+      && d.activeSeconds is int && d.activeSeconds >= 0 && d.activeSeconds <= 7200
+      && ((d.status == 'active' && d.endedAt == null && d.reason == '')
+        || (d.status == 'ended' && d.endedAt == request.time
+          && d.reason in ['navigation','hidden','blur','pagehide','idle','limit']));
+  }
+  allow get, list: if hmManager();
+  allow create: if request.auth != null
+    && request.auth.token.firebase.sign_in_provider == 'anonymous'
+    && hmMember(request.resource.data.program)
+    && hmShape(request.resource.data)
+    && request.resource.data.startedAt == request.time
+    && request.resource.data.activeSeconds == 0
+    && request.resource.data.status == 'active';
+  allow update: if request.auth != null
+    && request.auth.token.firebase.sign_in_provider == 'anonymous'
+    && hmMember(resource.data.program)
+    && resource.data.ownerUid == request.auth.uid
+    && resource.data.status == 'active'
+    && hmShape(request.resource.data)
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+      ['lastSeenAt','activeSeconds','status','endedAt','reason'])
+    && request.resource.data.activeSeconds >= resource.data.activeSeconds
+    && request.resource.data.lastSeenAt >= resource.data.lastSeenAt;
+  // Không cấp quyền xóa; học sinh không đọc nhật ký của nhau.
+}
+// HẾT KHỐI BỔ SUNG HALI.
