@@ -45,7 +45,12 @@ async function load(n){
  const capture=uid;
  const job=(async()=>{await registerStaff();const s=await api.getDocFromServer(ref(n,'catalog-0'));if(!s.exists())return false;
  const m=JSON.parse(s.data().payload);assert(m.hash===CFG[n].sha&&m.test===n&&m.tasks.length===CFG[n].tasks&&m.tasks.reduce((v,t)=>v+t.questions.length,0)===CFG[n].questions);
- if(owner!==capture||!permitted()||!isStaff())return false;metadata[n]=m;putRows();return true})();
+ const stillAllowed=()=>owner===capture&&permitted()&&isStaff()&&cloud.user?.uid===capture;
+ if(!stillAllowed())return false;
+ // Only a signed-in member of staff who can already read this unit may use its reviewed supplement.
+ const reviewed=typeof gvPrimaryRead==='function'?await gvPrimaryRead(4,n,m):m;
+ if(!stillAllowed())return false;
+ metadata[n]=reviewed;putRows();return true})();
  loading[n]=job;try{return await job}finally{if(loading[n]===job)delete loading[n]}
 }
 async function loadAll(semester=0){if(!cloud.ready||!permitted()||!isStaff())return;await registerStaff();const ns=semester?NUMBERS.filter(n=>(n>10?2:1)===semester):NUMBERS;for(let i=0;i<ns.length;i+=4)await Promise.all(ns.slice(i,i+4).map(load))}
@@ -125,7 +130,7 @@ const prevQuiz=quiz;quiz=async function(){
  }});
  }catch(e){if(mount.isConnected&&can()){mount.innerHTML='<p role="alert">'+esc(e.message||'Không tải được học liệu.')+'</p><button class="btn light" id="gsRetry">Thử tải lại</button>';mount.querySelector('#gsRetry').onclick=()=>quiz()}}
 };
-const prevSuccess=success;success=function(){prevSuccess();const r=lastResult;if(!r?.title?.startsWith(TITLE+' Unit ')||!r.detail?.length)return;const review=app.querySelector('.answer-review');if(review){review.setAttribute('data-protected-material','');return}app.insertAdjacentHTML('beforeend','<section class="panel" data-protected-material><h2>Chi tiết đáp án</h2>'+r.detail.map(q=>'<div class="test-question '+(q.correct?'correct':'wrong')+'"><strong>'+esc(q.question)+'</strong><span>'+(q.correct?'✓ Đúng':'✗ Sai')+'</span><span>Em trả lời: '+esc(q.answer)+'</span><span>Đáp án: '+esc(q.expected)+'</span></div>').join('')+'</section>')};
+const prevSuccess=success;success=function(){prevSuccess();if(lastResult?.title?.startsWith(TITLE+' Unit '))for(const review of app.querySelectorAll('.answer-review,.test-question'))review.setAttribute('data-protected-material','')};
 async function manual(c,n,id){if(!isStaff()||!permitted()||!metadata[n])return;const t=metadata[n].tasks.find(t=>t.id===id&&!t.questions.length);if(!t)return;
  const w={stations:[{gs4Unit:n,gs4Assets:Object.fromEntries(assets(t).map(k=>[k,metadata[n].counts[k]]))}]};
  app.innerHTML='<button class="back" id="gsManualBack">‹ Quay lại Unit '+n+'</button><div id="gsManual">Đang tải hình…</div>';app.querySelector('#gsManualBack').onclick=()=>gs4SemesterCatalog(c,n);const mount=app.querySelector('#gsManual');
