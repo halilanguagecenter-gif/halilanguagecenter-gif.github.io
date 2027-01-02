@@ -1,51 +1,6 @@
-    function twGoogle() {
-      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com' &&
-        request.auth.token.email_verified == true;
-    }
-    function twClass(cid) {
-      return /databases/$(database)/documents/classes/$(cid);
-    }
-    function twClassOpen(cid) {
-      return exists(twClass(cid)) && get(twClass(cid)).data.active == true &&
-        get(twClass(cid)).data.get('archived',false) == false;
-    }
-    function twManage(cid) {
-      return twGoogle() && (
-        request.auth.token.email in ['ngocminhhp@gmail.com','halilanguagecenter@gmail.com'] ||
-        (exists(/databases/$(database)/documents/teachers/$(request.auth.token.email)) &&
-         get(/databases/$(database)/documents/teachers/$(request.auth.token.email)).data.active == true &&
-         exists(twClass(cid)) && request.auth.token.email in get(twClass(cid)).data.teacherEmails)
-      );
-    }
-    function twAnon() {
-      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
-    }
-    function twRoster(cid,sid) {
-      return /databases/$(database)/documents/classes/$(cid)/students/$(sid);
-    }
-    function twRosterOpen(cid,sid) {
-      return exists(twRoster(cid,sid)) && get(twRoster(cid,sid)).data.active == true &&
-        get(twRoster(cid,sid)).data.get('archived',false) == false;
-    }
-    function twSession() {
-      return /databases/$(database)/documents/haliStudentSessions/$(request.auth.uid);
-    }
-    function twInvite(code) {
-      return /databases/$(database)/documents/haliStudentInvites/$(code);
-    }
-    function twLegacy(cid,sid,code) {
-      let inv = get(twInvite(code)).data;
-      let id = inv.studentId;
-      return inv.classId == cid && (sid == null || sid == id) && twRosterOpen(cid,id) &&
-        get(twRoster(cid,id)).data.accessId == code;
-    }
-    function twInviteMember(cid,sid,code) {
-      let p = twInvite(code);
-      return exists(p) && get(p).data.claimedUid == request.auth.uid && twLegacy(cid,sid,code);
-    }
+    function twManage(cid) { return manages(cid); }
     function twMember(cid,sid) {
-      return twAnon() && twClassOpen(cid) && exists(twSession()) &&
-        twInviteMember(cid,sid,get(twSession()).data.codeId);
+      return sid == null ? validCodeMember(cid) : codeMemberId(cid,sid);
     }
     // Teacher-created worksheet V1. Append inside match /databases/{database}/documents.
     // Existing rules, classes, assignments, submissions and results must remain unchanged.
